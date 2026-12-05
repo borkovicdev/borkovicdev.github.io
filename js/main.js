@@ -285,7 +285,8 @@ const LINKS = {
     btn.className = "tile__open";
     btn.innerHTML = '<span class="tile__icon">' + EXPAND_ICON + "</span>";
     btn.setAttribute("aria-label", "View larger: " + labelOf(media));
-    btn.addEventListener("click", function () { openLightbox(tile); });
+    // e.detail is 0 when the button was activated from the keyboard (Enter / Space)
+    btn.addEventListener("click", function (e) { openLightbox(tile, e.detail === 0); });
     tile.appendChild(btn);
     if (media.tagName === "VIDEO") syncTile(media);
     return tile;
@@ -299,7 +300,7 @@ const LINKS = {
     });
   }
 
-  var lb = null, lbItems = [], lbIndex = 0, lbOpener = null;
+  var lb = null, lbItems = [], lbIndex = 0, lbOpener = null, lbByKeyboard = false;
 
   function buildLightbox() {
     if (lb) return lb;
@@ -331,10 +332,16 @@ const LINKS = {
       if (v) v.pause();
       lb.querySelector(".lightbox__media").replaceChildren();
       rootEl.classList.remove("has-lightbox");
-      // return focus to the tile of the item that was shown last
+      // Keyboard users get focus back on the tile of the item shown last.
+      // Pointer users get no lingering focus ring: the dialog hands focus back to the tile it was
+      // opened from, so drop it again.
       var current = lbItems[lbIndex] && lbItems[lbIndex].querySelector(".tile__open");
       var target = current || lbOpener;
-      if (target && document.contains(target)) target.focus();
+      if (lbByKeyboard) {
+        if (target && document.contains(target)) target.focus();
+      } else if (document.activeElement && document.activeElement !== document.body) {
+        document.activeElement.blur();
+      }
     });
     return lb;
   }
@@ -385,8 +392,9 @@ const LINKS = {
     lb.querySelector(".lightbox__next").hidden = n < 2;
   }
 
-  function openLightbox(tile) {
+  function openLightbox(tile, byKeyboard) {
     buildLightbox();
+    lbByKeyboard = !!byKeyboard;
     var group = tile.parentNode;
     lbItems = Array.prototype.slice.call(group.children).filter(function (el) { return el.classList.contains("tile"); });
     lbOpener = tile.querySelector(".tile__open");

@@ -1012,9 +1012,10 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
 .tile > img,
 .tile > video { transition: border-color 0.2s ease; }
 .tile:hover > img,
-.tile:hover > video,
-.tile:focus-within > img,
-.tile:focus-within > video { border-color: var(--accent); }
+.tile:hover > video { border-color: var(--accent); }
+/* keyboard focus only (kept in its own rule so browsers without :has ignore just this one) */
+.tile:has(.tile__open:focus-visible) > img,
+.tile:has(.tile__open:focus-visible) > video { border-color: var(--accent); }
 .tile__open {
   position: absolute;
   inset: 0;
