@@ -72,9 +72,9 @@ the close button to close; arrow keys move within the same gallery; focus return
 image's `alt` / the loop's `aria-label`.
 
 To replace an image, keep the file name or update `src`, `alt`, `width` and `height` in `index.html`.
-Social preview: a custom 1200x630 image is ready at `assets/og-image.jpg`. `og:image` must be an absolute URL,
-so until the site is published it still points to the YouTube thumbnail. After publishing, open `index.html`,
-find the `LINK PREVIEW` comment in `<head>` and switch to the prepared block with the real site address.
+Social preview: the custom 1200x630 image `assets/og-image.jpg` is referenced in `<head>` with the absolute
+address `https://borkovicdev.github.io/assets/og-image.jpg` (`og:image` must be absolute). If the site address
+changes, update the `LINK PREVIEW` block in `index.html`.
 
 ## Sound
 
