@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Viktor Borkovič – Unity Developer, VR/XR specialist</title>
+  <meta name="description" content="Unity developer and VR/XR specialist building games for Meta Quest and PC VR, available for remote contract work.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1012">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Viktor Borkovič – Unity Developer, VR/XR specialist">
+  <meta property="og:description" content="Unity developer and VR/XR specialist building games for Meta Quest and PC VR, available for remote contract work.">
+  <!-- LINK PREVIEW: after publishing, replace the og:image line below with the block in this comment,
+       using the real site address (og:image must be an absolute URL):
+  <meta property="og:url" content="https://USERNAME.github.io/">
+  <meta property="og:image" content="https://USERNAME.github.io/assets/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Viktor Borkovič – Unity Developer, VR/XR specialist. Meta Quest and PC VR, remote.">
+  -->
+  <meta property="og:image" content="https://i.ytimg.com/vi/5yB5kM23KSc/hqdefault.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
+  <script src="js/audio.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <!-- Scene backdrops: faded in by html[data-scene] (js/main.js) -->
+  <div class="scene-fx" aria-hidden="true">
+    <div class="scene-fx__layer scene-fx__layer--default"></div>
+    <div class="scene-fx__layer scene-fx__layer--revenge"></div>
+    <div class="scene-fx__layer scene-fx__layer--roots"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <div class="wrap site-header__inner">
+      <a class="brand" href="#top" aria-label="Viktor Borkovič, back to top">
+        <img src="assets/favicon.svg" alt="" width="22" height="22">
+        <span>Viktor Borkovič</span>
+      </a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#work">Work</a>
+        <a href="#services">Services</a>
+        <a href="#experience">Experience</a>
+        <!-- Sound toggle: made visible and wired up by js/audio.js (stays invisible without it) -->
+        <button class="sound-toggle" type="button" aria-pressed="false">
+          <canvas class="sound-toggle__viz" width="36" height="28" aria-hidden="true"></canvas>
+          <span class="sound-toggle__label">Sound</span>
+        </button>
+        <a class="nav__cta" href="#contact">Contact</a>
+      </nav>
+      <p class="sound-hint" role="status" hidden>
+        <span>This page has sound – turn it on</span>
+        <button class="sound-hint__close" type="button" aria-label="Dismiss">×</button>
+      </p>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============ HERO ============ -->
+    <section class="hero wrap" id="top" aria-labelledby="hero-name">
+      <div class="hero__text">
+        <p class="hero__status"><span class="dot" aria-hidden="true"></span>Available for remote contract work</p>
+        <h1 id="hero-name" class="hero__name">Viktor Borkovič</h1>
+        <p class="hero__title"><span class="nowrap">Unity Developer</span> · <span class="nowrap">VR/XR specialist</span></p>
+        <p class="hero__lede">I build games in Unity, with a focus on VR: gameplay and complete levels, performance on standalone headsets, and audio from sound design to implementation.</p>
+        <p class="hero__meta">Meta Quest &amp; PC VR <span aria-hidden="true">·</span> Šaľa, Slovakia <span aria-hidden="true">·</span> Remote (CET)</p>
+
+        <div class="hero__actions">
+          <div class="mailbox">
+            <a class="btn btn--primary" href="mailto:viktor.borkovic10@gmail.com">Email me</a>
+            <span class="mailbox__addr">viktor.borkovic10@gmail.com</span>
+            <button class="mailbox__copy js-copy" type="button" data-copy="viktor.borkovic10@gmail.com" hidden>Copy</button>
+          </div>
+          <!-- Secondary links: hidden until a URL is set in js/main.js (LINKS config) -->
+          <ul class="links" aria-label="Other links">
+            <li data-link-item="cv" hidden><a data-link="cv" href="#">CV (PDF)</a></li>
+            <li data-link-item="linkedin" hidden><a data-link="linkedin" href="#" rel="noopener">LinkedIn</a></li>
+            <li data-link-item="github" hidden><a data-link="github" href="#" rel="noopener">GitHub</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <figure class="hero__visual">
+        <!-- Loops: preload="none"; js/main.js plays them only while on screen and never under prefers-reduced-motion -->
+        <video class="loop hero__video js-loop" muted loop playsinline preload="none" controls
+               poster="assets/revenge-code/poster.jpg" width="960" height="408"
+               aria-label="Revenge Code VR gameplay: highway chase from a van past a burning car">
+          <source src="assets/revenge-code/loop-chase.mp4" type="video/mp4">
+        </video>
+        <figcaption class="hero__caption">
+          <span>Revenge Code VR · in-game footage</span>
+          <a href="#work">Watch the trailer</a>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ============ WORK ============ -->
+    <section class="wrap block block--first" id="work" aria-labelledby="work-title">
+      <h2 id="work-title" class="section-title"><span class="idx" aria-hidden="true">01</span>Selected work</h2>
+
+      <!-- Featured: Revenge Code VR -->
+      <article class="feature" aria-labelledby="rc-title" data-scene-zone="revenge">
+        <div class="video" data-yt="5yB5kM23KSc">
+          <a class="video__facade" href="https://www.youtube.com/watch?v=5yB5kM23KSc" aria-label="Play the Revenge Code VR official trailer (loads a YouTube player)">
+            <img class="video__poster"
+                 src="assets/revenge-code/poster.jpg"
+                 alt="Revenge Code VR official trailer – poster frame"
+                 width="1280" height="720" loading="lazy" decoding="async">
+            <span class="video__play" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+            </span>
+            <span class="video__caption" aria-hidden="true">Official trailer</span>
+          </a>
+        </div>
+
+        <div class="feature__body">
+          <header class="feature__head">
+            <h3 id="rc-title" class="feature__title">Revenge Code VR</h3>
+            <p class="feature__sub">PC VR action adventure · ALIEN studio</p>
+            <p class="feature__yt"><a href="https://www.youtube.com/watch?v=5yB5kM23KSc">Watch on YouTube</a></p>
+          </header>
+
+          <dl class="facts">
+            <div><dt>Role</dt><dd>Unity programmer (one of two) and sound designer</dd></div>
+            <div><dt>Team</dt><dd>8 people</dd></div>
+            <div><dt>Platform</dt><dd>PC VR</dd></div>
+            <div><dt>Release</dt><dd>2027</dd></div>
+          </dl>
+
+          <ul class="points">
+            <li>Built complete playable levels and owned their technical side end to end.</li>
+            <li>Created the game’s audio, from sound design to implementation in Unity.</li>
+            <li>Guided the artists on working effectively in Unity.</li>
+          </ul>
+        </div>
+
+        <!-- Gameplay loops (960×408). The highway chase loop is used in the hero. -->
+        <div class="loops">
+          <video class="loop js-loop" muted loop playsinline preload="none" controls
+                 poster="assets/revenge-code/poster.jpg" width="960" height="408"
+                 aria-label="Highway shootout in golden evening light">
+            <source src="assets/revenge-code/loop-shootout.mp4" type="video/mp4">
+          </video>
+          <video class="loop js-loop" muted loop playsinline preload="none" controls
+                 poster="assets/revenge-code/still-1.jpg" width="960" height="408"
+                 aria-label="Drone launching from a ship, explosion on deck">
+            <source src="assets/revenge-code/loop-ship.mp4" type="video/mp4">
+          </video>
+          <video class="loop js-loop" muted loop playsinline preload="none" controls
+                 poster="assets/revenge-code/still-2.jpg" width="960" height="408"
+                 aria-label="Reloading a rifle in a van during a highway chase">
+            <source src="assets/revenge-code/loop-highway.mp4" type="video/mp4">
+          </video>
+          <video class="loop js-loop" muted loop playsinline preload="none" controls
+                 poster="assets/revenge-code/still-3.jpg" width="960" height="408"
+                 aria-label="Underwater drone interface with oxygen, pressure, depth and speed gauges">
+            <source src="assets/revenge-code/loop-drone-hud.mp4" type="video/mp4">
+          </video>
+        </div>
+      </article>
+
+      <!-- Featured: Roots of the Valley -->
+      <article class="feature feature--secondary" aria-labelledby="roots-title" data-scene-zone="roots">
+        <div class="feature__body feature__body--split">
+          <header class="feature__head">
+            <h3 id="roots-title" class="feature__title">Roots of the Valley</h3>
+            <p class="feature__sub">Village builder · Own project · Unreal Engine 5</p>
+            <p class="feature__desc">A single-player village builder set in a valley of Slavic folklore. You lead a small village as its elder: paint housing zones, place production buildings, keep the villagers fed and warm through the seasons, and make offerings to the old gods at the Great Oak. Built in Unreal Engine 5 for Windows; in development.</p>
+          </header>
+
+          <div class="feature__side">
+            <dl class="facts">
+              <div><dt>Role</dt><dd>Project lead, lead developer, sound designer</dd></div>
+              <div><dt>Team</dt><dd>3 people</dd></div>
+              <div><dt>Engine</dt><dd>Unreal Engine 5</dd></div>
+              <div><dt>Platform</dt><dd>Windows</dd></div>
+              <div><dt>Status</dt><dd>In development</dd></div>
+            </dl>
+
+            <h4 class="points-title">My part</h4>
+            <ul class="points">
+              <li>Lead a team of three: programming, music and sound, and part of the UI.</li>
+              <li>Implemented the FMOD Studio audio (banks, buses, events, snapshots), with a weather parameter driven by the simulation.</li>
+              <li>Programmed core gameplay systems in C++, including the grid and pathfinding, plus UI work.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- ROOTS MEDIA: the four stills show until loops exist. Drop assets/roots/loop-1.mp4 … loop-4.mp4
+             into the folder and js/main.js replaces the stills with them automatically (data-loops). -->
+        <figure class="shots">
+          <div class="shots__grid js-auto-loops"
+               data-loops="assets/roots/loop-1.mp4, assets/roots/loop-2.mp4, assets/roots/loop-3.mp4, assets/roots/loop-4.mp4"
+               data-loop-label="Roots of the Valley gameplay"
+               data-loop-poster="assets/roots/roots-1.jpg">
+            <img src="assets/roots/roots-1.jpg" alt="The village by the river seen from above on an autumn day" width="1600" height="814" loading="lazy" decoding="async">
+            <img src="assets/roots/roots-2.jpg" alt="Three cottages by the river at golden hour" width="1600" height="814" loading="lazy" decoding="async">
+            <img src="assets/roots/roots-3.jpg" alt="Trodden paths between a storage shed, a tent and a house" width="1600" height="814" loading="lazy" decoding="async">
+            <img src="assets/roots/roots-4.jpg" alt="Painting a housing zone onto the terrain with the zone brush, with the game's interface visible" width="1600" height="814" loading="lazy" decoding="async">
+          </div>
+          <!-- data-caption-short is used by js/main.js when a loop replaces the last (zone-painting) image -->
+          <figcaption data-caption-short="In-game captures from a development build, colour-graded.">In-game captures from a development build, colour-graded. The last image shows the zone-painting tool with the interface (in Slovak).</figcaption>
+        </figure>
+      </article>
+
+      <!-- Other projects -->
+      <div class="more">
+        <p class="more__label">Also in the works</p>
+        <div class="more__grid">
+          <article class="mini" aria-labelledby="unann-title">
+            <p class="mini__tag">ALIEN studio</p>
+            <h3 id="unann-title" class="mini__title">Unannounced projects</h3>
+            <dl class="facts facts--mini">
+              <div><dt>Role</dt><dd>Lead Developer</dd></div>
+              <div><dt>Scope</dt><dd>Two unannounced titles</dd></div>
+            </dl>
+            <p class="mini__foot">Details after announcement.</p>
+          </article>
+
+          <article class="mini" aria-labelledby="kebab-title">
+            <p class="mini__tag">Own project · Unity</p>
+            <h3 id="kebab-title" class="mini__title">Kebab VR Simulator</h3>
+            <dl class="facts facts--mini">
+              <div><dt>Platform</dt><dd>Standalone Meta Quest and PC VR</dd></div>
+              <div><dt>Team</dt><dd>2 people · in development</dd></div>
+            </dl>
+            <p class="mini__foot">Supported by a €15,000 grant from the Slovak Arts Council (Fond na podporu umenia).</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SERVICES ============ -->
+    <section class="wrap block" id="services" aria-labelledby="services-title">
+      <h2 id="services-title" class="section-title"><span class="idx" aria-hidden="true">02</span>What I do</h2>
+      <ol class="services">
+        <li>
+          <h3>VR gameplay and levels in Unity</h3>
+          <ul class="tags tags--small"><li>XR Interaction Toolkit</li><li>OpenXR</li><li>Meta XR SDK</li><li>Hand tracking</li><li>Passthrough</li></ul>
+        </li>
+        <li>
+          <h3>Quest performance optimisation</h3>
+          <p>Profiling and optimising Unity games for Meta Quest 2 and 3.</p>
+          <p class="services__note">Client work under NDA</p>
+        </li>
+        <li>
+          <h3>General Unity development</h3>
+          <p>Gameplay programming, level scripting, UI and audio integration for non-VR Unity projects.</p>
+        </li>
+        <li>
+          <h3>Game audio</h3>
+          <p>From sound design to implementation.</p>
+          <ul class="tags tags--small"><li>FMOD</li><li>Reaper</li></ul>
+        </li>
+        <li>
+          <h3>Unreal Engine support</h3>
+          <p>Gameplay logic in Blueprints and C++.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============ EXPERIENCE ============ -->
+    <section class="wrap block" id="experience" aria-labelledby="experience-title">
+      <h2 id="experience-title" class="section-title"><span class="idx" aria-hidden="true">03</span>Experience</h2>
+      <ol class="timeline">
+        <li>
+          <p class="timeline__when">2023 – present</p>
+          <div>
+            <h3>ALIEN studio</h3>
+            <p>Lead Developer / Unity Programmer / Sound Designer</p>
+          </div>
+        </li>
+        <li>
+          <p class="timeline__when">2024 – present</p>
+          <div>
+            <h3>Freelance</h3>
+            <p>Unity and Unreal Engine developer, clients in Slovakia and abroad</p>
+          </div>
+        </li>
+        <li>
+          <p class="timeline__when">2026 – present</p>
+          <div>
+            <h3>Skyro <span class="muted">– secondary school for game development</span></h3>
+            <p>Unity teacher: 10 hours a week, about 30 students; wrote the entire curriculum</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============ SKILLS ============ -->
+    <section class="wrap block" id="skills" aria-labelledby="skills-title">
+      <h2 id="skills-title" class="section-title"><span class="idx" aria-hidden="true">04</span>Skills</h2>
+      <dl class="skills">
+        <div>
+          <dt>XR</dt>
+          <dd><ul class="tags"><li>XR Interaction Toolkit</li><li>OpenXR</li><li>Meta XR SDK</li><li>Hand tracking</li><li>Passthrough</li></ul></dd>
+        </div>
+        <div>
+          <dt>Graphics &amp; performance</dt>
+          <dd><ul class="tags"><li>URP</li><li>Shaders</li><li>Unity Profiler</li><li>Addressables</li></ul></dd>
+        </div>
+        <div>
+          <dt>Audio</dt>
+          <dd><ul class="tags"><li>FMOD</li><li>Reaper</li></ul></dd>
+        </div>
+        <div>
+          <dt>Engines &amp; languages</dt>
+          <dd><ul class="tags"><li>Unity (C#)</li><li>Unity Netcode</li><li>Unreal Engine (C++, Blueprints)</li></ul></dd>
+        </div>
+        <div>
+          <dt>Tools</dt>
+          <dd><ul class="tags"><li>Git</li><li>CI</li><li>Blender</li></ul></dd>
+        </div>
+        <div>
+          <dt>Languages</dt>
+          <dd><ul class="tags"><li>Slovak</li><li>Czech</li><li>English (B2–C1)</li></ul></dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="wrap block" id="contact" aria-labelledby="contact-title">
+      <div class="contact">
+        <div class="contact__text">
+          <h2 id="contact-title" class="contact__title"><span class="idx" aria-hidden="true">05</span>Contact</h2>
+          <p class="contact__note">Available for remote contract work, flexible hours (CET).</p>
+        </div>
+        <div class="contact__actions">
+          <div class="mailbox mailbox--contact">
+            <a class="btn btn--primary" href="mailto:viktor.borkovic10@gmail.com">Email me</a>
+            <span class="mailbox__addr">viktor.borkovic10@gmail.com</span>
+            <button class="mailbox__copy js-copy" type="button" data-copy="viktor.borkovic10@gmail.com" hidden>Copy</button>
+          </div>
+          <ul class="links" aria-label="Other links">
+            <li data-link-item="cv" hidden><a data-link="cv" href="#">CV (PDF)</a></li>
+            <li data-link-item="linkedin" hidden><a data-link="linkedin" href="#" rel="noopener">LinkedIn</a></li>
+            <li data-link-item="github" hidden><a data-link="github" href="#" rel="noopener">GitHub</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer__inner">
+      <p class="site-footer__brand"><img src="assets/favicon.svg" alt="" width="18" height="18"><span>© 2026 Viktor Borkovič</span></p>
+      <p>Šaľa, Slovakia · Remote (CET)</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,696 @@
+/* =========================================================
+   Optional page sound – plain Web Audio API, no libraries.
+
+   - OFF by default. No AudioContext and no audio request until the visitor turns it on.
+   - assets/audio/manifest.json maps slot -> file. Slots without a file use the
+     synthesized placeholders below. Only files listed in the manifest are requested.
+   - Ambience works like game snapshots: a base pad for the whole page plus one
+     project layer (Revenge Code VR / Roots of the Valley) crossfaded by scroll position.
+   ========================================================= */
+(function () {
+  "use strict";
+
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var btn = document.querySelector(".sound-toggle");
+  if (!AC || !btn) return;
+
+  document.documentElement.classList.add("has-audio");
+
+  var KEY = "vb-sound";          // "on" | "off"
+  var HINT_KEY = "vb-sound-hint"; // set once the first-visit hint was shown
+  var BASE = "assets/audio/";
+  var SLOTS = ["hover", "click", "toggle_on", "toggle_off", "copy", "section", "trailer",
+               "amb_base", "amb_revenge", "amb_roots"];
+  var ACCENT = "#ff7a33"; // fallback; the live value is the CSS --accent of the current scene
+  var GREY = "#5c5f66";
+
+  var mqReduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function read(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function store(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+
+  // ---------- state ----------
+  var on = false;      // sound is on (user choice, this session)
+  var armed = false;   // was on last visit; waits for the first gesture
+  var ctx = null, master = null, analyser = null, uiBus = null, ambBus = null, noiseBuf = null;
+  var buffers = {};
+  var manifestPromise = null;
+  var layers = null;   // { base, revenge, roots }
+  var stopTimer = 0;
+  var trailerDucked = false, trailerInView = false;
+
+  // ---------- audio graph ----------
+  function ensureContext() {
+    if (ctx) return;
+    try { ctx = new AC({ latencyHint: "interactive" }); } catch (e) { ctx = new AC(); }
+
+    master = ctx.createGain();
+    master.gain.value = 0;
+
+    var limiter = ctx.createDynamicsCompressor(); // gentle safety limiter
+    limiter.threshold.value = -12;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.25;
+
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.78;
+    analyser.minDecibels = -96;
+    analyser.maxDecibels = -30;
+
+    uiBus = ctx.createGain();
+    uiBus.gain.value = 1.4; // UI one-shots peak around -16 dBFS
+    ambBus = ctx.createGain();
+    uiBus.connect(master);
+    ambBus.connect(master);
+    master.connect(limiter);
+    limiter.connect(analyser);
+    analyser.connect(ctx.destination);
+
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+
+  function live() { return on && ctx && ctx.state === "running" && !document.hidden; }
+
+  function ramp(param, value, timeConstant, delay) {
+    var t = ctx.currentTime + (delay || 0);
+    param.cancelScheduledValues(ctx.currentTime);
+    param.setValueAtTime(param.value, ctx.currentTime);
+    param.setTargetAtTime(value, t, timeConstant);
+  }
+
+  // node helpers
+  function gain(v, dest) { var g = ctx.createGain(); g.gain.value = v; if (dest) g.connect(dest); return g; }
+  function filter(type, freq, q) { var f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q != null) f.Q.value = q; return f; }
+  function osc(type, freq) { var o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; return o; }
+  function noise(loop) { var s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = !!loop; return s; }
+  function env(g, t, peak, attack, decay) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+  }
+  function cleanup(nodes, last) {
+    last.onended = function () { nodes.forEach(function (n) { try { n.disconnect(); } catch (e) { /* already */ } }); };
+  }
+
+  // ---------- one-shots (synth placeholders) ----------
+  // Peaks roughly -20 to -30 dBFS; the hover tick is the quietest.
+  var SYNTH = {
+    hover: function (t) {
+      var out = gain(1, uiBus);
+      var n = noise(), bp = filter("bandpass", 3200, 1.4), ng = gain(0, out);
+      env(ng, t, 0.12, 0.002, 0.03);
+      n.connect(bp); bp.connect(ng);
+      n.start(t, Math.random() * 1.5); n.stop(t + 0.05);
+      var o = osc("sine", 1800), og = gain(0, out);
+      env(og, t, 0.012, 0.002, 0.035);
+      o.connect(og); o.start(t); o.stop(t + 0.06);
+      cleanup([n, bp, ng, o, og, out], o);
+    },
+    click: function (t) {
+      var o = osc("sine", 900), g = gain(0, uiBus);
+      o.frequency.setValueAtTime(900, t);
+      o.frequency.exponentialRampToValueAtTime(300, t + 0.07);
+      env(g, t, 0.09, 0.003, 0.07);
+      o.connect(g); o.start(t); o.stop(t + 0.1);
+      cleanup([o, g], o);
+    },
+    toggle_on: function (t) { notes(t, [660, 990]); },
+    toggle_off: function (t) { notes(t, [990, 660]); },
+    copy: function (t) {
+      [[1175, 0], [1568, 0.075]].forEach(function (s, i, all) {
+        var t0 = t + s[1], out = gain(1, uiBus);
+        var a = osc("sine", s[0]), ag = gain(0, out);
+        var b = osc("sine", s[0] * 2.76), bg = gain(0, out);
+        env(ag, t0, 0.042, 0.004, 0.4);
+        env(bg, t0, 0.011, 0.003, 0.22);
+        a.connect(ag); b.connect(bg);
+        a.start(t0); b.start(t0); a.stop(t0 + 0.45); b.stop(t0 + 0.45);
+        cleanup([a, ag, b, bg, out], a);
+      });
+    },
+    section: function (t) {
+      var n = noise(), lp = filter("lowpass", 300, 0.7), g = gain(0, uiBus);
+      lp.frequency.setValueAtTime(300, t);
+      lp.frequency.exponentialRampToValueAtTime(2000, t + 0.22);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.06, t + 0.15);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+      n.connect(lp); lp.connect(g);
+      n.start(t, Math.random() * 1.5); n.stop(t + 0.34);
+      cleanup([n, lp, g], n);
+    },
+    trailer: function (t) {
+      var o = osc("sine", 140), og = gain(0, uiBus);
+      o.frequency.setValueAtTime(140, t);
+      o.frequency.exponentialRampToValueAtTime(42, t + 0.2);
+      env(og, t, 0.11, 0.004, 0.4);
+      o.connect(og); o.start(t); o.stop(t + 0.45);
+      cleanup([o, og], o);
+
+      var n = noise(), bp = filter("bandpass", 500, 2), ng = gain(0, uiBus);
+      bp.frequency.setValueAtTime(500, t);
+      bp.frequency.exponentialRampToValueAtTime(5000, t + 0.6);
+      ng.gain.setValueAtTime(0.0001, t);
+      ng.gain.exponentialRampToValueAtTime(0.08, t + 0.55);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.63);
+      n.connect(bp); bp.connect(ng);
+      n.start(t); n.stop(t + 0.65);
+      cleanup([n, bp, ng], n);
+    }
+  };
+
+  function notes(t, freqs) {
+    freqs.forEach(function (f, i) {
+      var t0 = t + i * 0.085, o = osc("triangle", f), g = gain(0, uiBus);
+      env(g, t0, 0.08, 0.004, 0.12);
+      o.connect(g); o.start(t0); o.stop(t0 + 0.15);
+      cleanup([o, g], o);
+    });
+  }
+
+  function play(slot) {
+    if (!live()) return;
+    var t = ctx.currentTime + 0.005;
+    if (buffers[slot]) {
+      var s = ctx.createBufferSource(), g = gain(1, uiBus);
+      s.buffer = buffers[slot];
+      s.connect(g); s.start(t);
+      cleanup([s, g], s);
+      return;
+    }
+    if (SYNTH[slot]) SYNTH[slot](t);
+  }
+
+  // ---------- ambience (synth placeholders) ----------
+  // Peak targets (measured at the output): default bed ~ -24 dBFS, project layer ~ -21 dBFS
+  // (with the bed ~6 dB down underneath). Each builder connects into `out` (the layer gain)
+  // and returns { nodes: [...to stop], fx: {...} }.
+  var LEVEL = { base: 0.03, revenge: 0.025, roots: 0.028 };
+
+  var AMB = {
+    amb_base: function (out) {
+      var lp = filter("lowpass", 560, 0.5), lvl = gain(LEVEL.base, out);
+      lp.connect(lvl);
+      var nodes = [lp, lvl];
+      [["triangle", 110, 0.5], ["sine", 110.7, 0.5], ["sine", 164.8, 0.2], ["sine", 220.4, 0.08]].forEach(function (v) {
+        var o = osc(v[0], v[1]), g = gain(v[2], lp);
+        o.connect(g);
+        nodes.push(o, g);
+      });
+      var lfo = osc("sine", 0.06), depth = gain(240, lp.frequency);
+      lfo.connect(depth);
+      nodes.push(lfo, depth);
+      return { nodes: nodes };
+    },
+
+    amb_revenge: function (out) {
+      var lvl = gain(LEVEL.revenge, out);
+      // slowly pulsing low drone
+      var drone = gain(0.65, lvl);
+      var pulse = osc("sine", 0.45), pulseDepth = gain(0.35, drone.gain);
+      pulse.connect(pulseDepth);
+      var sub = osc("sine", 55), subG = gain(0.6, drone);
+      var sub2 = osc("sine", 55.6), sub2G = gain(0.3, drone);
+      var fifth = osc("sawtooth", 82.4), fifthLp = filter("lowpass", 240, 2), fifthG = gain(0.22, drone);
+      var sweep = osc("sine", 0.09), sweepDepth = gain(120, fifthLp.frequency);
+      sub.connect(subG); sub2.connect(sub2G);
+      fifth.connect(fifthLp); fifthLp.connect(fifthG);
+      sweep.connect(sweepDepth);
+      // distant rumble
+      var n = noise(true), nLp = filter("lowpass", 90, 0.7), nG = gain(0.6, lvl);
+      var rum = osc("sine", 0.07), rumDepth = gain(0.35, nG.gain);
+      n.connect(nLp); nLp.connect(nG); rum.connect(rumDepth);
+      // echo line for the sonar pings
+      var echoIn = gain(1), delay = ctx.createDelay(1), fb = gain(0.38), echoOut = gain(0.55, out);
+      delay.delayTime.value = 0.42;
+      echoIn.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(echoOut);
+      return {
+        nodes: [lvl, drone, pulse, pulseDepth, sub, subG, sub2, sub2G, fifth, fifthLp, fifthG, sweep, sweepDepth,
+                n, nLp, nG, rum, rumDepth, echoIn, delay, fb, echoOut],
+        fx: { echo: echoIn }
+      };
+    },
+
+    amb_roots: function (out) {
+      var lvl = gain(LEVEL.roots, out);
+      // wind
+      var n = noise(true), hp = filter("highpass", 800, 0.5), lp = filter("lowpass", 4500, 0.4), g = gain(0.6, lvl);
+      n.connect(hp); hp.connect(lp); lp.connect(g);
+      var lfo = osc("sine", 0.11), depth = gain(0.4, g.gain);
+      var lfo2 = osc("sine", 0.07), depth2 = gain(1500, lp.frequency);
+      lfo.connect(depth); lfo2.connect(depth2);
+      // soft water bed
+      var w = noise(true), wBp = filter("bandpass", 520, 0.6), wLp = filter("lowpass", 1400, 0.5), wG = gain(0.5, lvl);
+      w.connect(wBp); wBp.connect(wLp); wLp.connect(wG);
+      var bab1 = osc("sine", 5.3), bab1D = gain(0.15, wG.gain);
+      var bab2 = osc("sine", 3.1), bab2D = gain(180, wBp.frequency);
+      bab1.connect(bab1D); bab2.connect(bab2D);
+      return { nodes: [lvl, n, hp, lp, g, lfo, depth, lfo2, depth2, w, wBp, wLp, wG, bab1, bab1D, bab2, bab2D] };
+    }
+  };
+
+  // occasional events on the synth project layers
+  var EVENTS = {
+    revenge: function (L) {
+      var t = ctx.currentTime + 0.02;
+      if (Math.random() < 0.55) {
+        // sonar ping with echo
+        var o = osc("sine", 1240), o2 = osc("sine", 2480), g = gain(0, L.out), g2 = gain(0, L.out);
+        env(g, t, 0.032, 0.005, 1.4);
+        env(g2, t, 0.007, 0.004, 0.6);
+        o.connect(g); o2.connect(g2);
+        if (L.fx && L.fx.echo) g.connect(L.fx.echo);
+        o.start(t); o2.start(t); o.stop(t + 1.5); o2.stop(t + 1.5);
+        cleanup([o, o2, g, g2], o);
+      } else {
+        // radio static burst
+        var n = noise(), bp = filter("bandpass", 2200, 0.8), hp = filter("highpass", 900, 0.7), sg = gain(0, L.out);
+        var dur = 0.25 + Math.random() * 0.35;
+        sg.gain.setValueAtTime(0, t);
+        for (var x = 0; x < dur; x += 0.015 + Math.random() * 0.02) {
+          sg.gain.setValueAtTime(Math.random() < 0.7 ? 0.015 + Math.random() * 0.025 : 0, t + x);
+        }
+        sg.gain.setValueAtTime(0, t + dur);
+        n.connect(bp); bp.connect(hp); hp.connect(sg);
+        n.start(t, Math.random()); n.stop(t + dur + 0.02);
+        cleanup([n, bp, hp, sg], n);
+      }
+    },
+    roots: function (L) {
+      var t = ctx.currentTime + 0.02;
+      var f = 2000 + Math.random() * 2000;
+      var count = 1 + Math.floor(Math.random() * 4);
+      for (var i = 0; i < count; i++) chirp(L, t + i * (0.09 + Math.random() * 0.06), f * (0.95 + Math.random() * 0.1));
+    }
+  };
+  var EVENT_GAP = { revenge: [3500, 7000], roots: [1500, 4000] };
+  var eventTimers = { revenge: 0, roots: 0 };
+
+  function chirp(L, t, f) {
+    var o = osc("sine", f), g = gain(0, L.out);
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * 1.3, t + 0.04);
+    o.frequency.exponentialRampToValueAtTime(f * 0.9, t + 0.1);
+    env(g, t, 0.022, 0.006, 0.1);
+    o.connect(g); o.start(t); o.stop(t + 0.13);
+    cleanup([o, g], o);
+  }
+
+  function scheduleEvents() {
+    ["revenge", "roots"].forEach(function (name) {
+      var L = layers && layers[name];
+      if (!live() || !L || !L.synth || L.target < 0.05) {
+        clearTimeout(eventTimers[name]);
+        eventTimers[name] = 0;
+        return;
+      }
+      if (eventTimers[name]) return;
+      var gap = EVENT_GAP[name];
+      eventTimers[name] = setTimeout(function () {
+        eventTimers[name] = 0;
+        var cur = layers && layers[name];
+        if (live() && cur && cur.target >= 0.05) EVENTS[name](cur);
+        scheduleEvents();
+      }, gap[0] + Math.random() * (gap[1] - gap[0]));
+    });
+  }
+
+  function stopEvents() {
+    clearTimeout(eventTimers.revenge);
+    clearTimeout(eventTimers.roots);
+    eventTimers.revenge = eventTimers.roots = 0;
+  }
+
+  function makeLayer(slot) {
+    var out = gain(0, ambBus), built;
+    if (buffers[slot]) {
+      var s = ctx.createBufferSource();
+      s.buffer = buffers[slot]; s.loop = true;
+      s.connect(out);
+      built = { nodes: [s] };
+    } else {
+      built = AMB[slot](out);
+    }
+    var nodes = built.nodes;
+    nodes.forEach(function (n) { if (n.start) n.start(); });
+    return {
+      out: out,
+      fx: built.fx || null,
+      target: 0,
+      synth: !buffers[slot],
+      stop: function () {
+        nodes.forEach(function (n) {
+          try { if (n.stop) n.stop(); } catch (e) { /* not started */ }
+          try { n.disconnect(); } catch (e) { /* already */ }
+        });
+        out.disconnect();
+      }
+    };
+  }
+
+  function startLayers() {
+    if (layers || !ctx) return;
+    layers = { base: makeLayer("amb_base"), revenge: makeLayer("amb_revenge"), roots: makeLayer("amb_roots") };
+    updateMix(0.45); // fade in over ~1.5 s
+  }
+
+  function stopLayers() {
+    stopEvents();
+    if (!layers) return;
+    layers.base.stop(); layers.revenge.stop(); layers.roots.stop();
+    layers = null;
+  }
+
+  function setTarget(layer, v, timeConstant) {
+    var changed = Math.abs(layer.target - v) >= 0.005 ||
+      ((v === 0 || v === 1) && layer.target !== v); // always land exactly on 0 / 1
+    if (!changed) return;
+    layer.target = v;
+    ramp(layer.out.gain, v, timeConstant);
+  }
+
+  // The mix follows the smoothed scene weights from js/main.js ("sceneweights"), so the
+  // ambience morphs together with the colours. The bed is ducked by up to ~6 dB in
+  // proportion to the project weights.
+  var scene = document.documentElement.dataset.scene || "default";
+  var weights = (window.VBScene && window.VBScene.weights()) || { "default": 1, revenge: 0, roots: 0 };
+
+  function updateMix(timeConstant) {
+    if (!layers || !ctx) return;
+    var tc = timeConstant || 0.06;
+    var duck = trailerDucked && trailerInView;
+    var wr = weights.revenge || 0, wt = weights.roots || 0;
+    setTarget(layers.base, duck ? 0 : 1 - 0.5 * (wr + wt), tc);
+    setTarget(layers.revenge, duck ? 0 : wr, tc);
+    setTarget(layers.roots, duck ? 0 : wt, tc);
+    scheduleEvents();
+  }
+
+  // ---------- manifest ----------
+  function decode(ab) {
+    return new Promise(function (resolve, reject) {
+      var p = ctx.decodeAudioData(ab, resolve, reject);
+      if (p && p.then) p.then(resolve, reject);
+    });
+  }
+
+  function loadManifest() {
+    if (manifestPromise) return manifestPromise;
+    manifestPromise = fetch(BASE + "manifest.json", { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .catch(function () { return {}; })
+      .then(function (m) {
+        var jobs = [];
+        SLOTS.forEach(function (slot) {
+          var file = m && typeof m[slot] === "string" ? m[slot].trim() : "";
+          if (!file || file.indexOf("..") !== -1 || !/^[\w][\w\-. \/]*$/.test(file)) return;
+          jobs.push(
+            fetch(BASE + encodeURI(file))
+              .then(function (r) { if (!r.ok) throw new Error(); return r.arrayBuffer(); })
+              .then(decode)
+              .then(function (b) { buffers[slot] = b; })
+              .catch(function () { /* keep the synth placeholder */ })
+          );
+        });
+        return Promise.all(jobs);
+      });
+    return manifestPromise;
+  }
+
+  // ---------- on / off ----------
+  function enable(opts) {
+    opts = opts || {};
+    clearTimeout(stopTimer);
+    ensureContext();
+    on = true;
+    armed = false;
+    store(KEY, "on");
+    renderToggle();
+    var resumed = ctx.state === "running" ? Promise.resolve() : ctx.resume();
+    Promise.resolve(resumed).then(function () {
+      if (!on || ctx.state !== "running") return;
+      removeArm();
+      ramp(master.gain, 1, 0.02); // quick, click-free; ambience fades in on its own layer gains
+      if (!opts.silent) play("toggle_on");
+      return loadManifest().then(function () {
+        if (!on) return;
+        startLayers();
+        startViz();
+      });
+    }).catch(function () { /* blocked until a gesture */ });
+  }
+
+  function disable() {
+    var wasLive = live();
+    if (wasLive) play("toggle_off");
+    on = false;
+    armed = false;
+    store(KEY, "off");
+    removeArm();
+    stopEvents();
+    stopViz();
+    renderToggle();
+    if (!ctx) return;
+    ramp(master.gain, 0, 0.08, wasLive ? 0.25 : 0);
+    clearTimeout(stopTimer);
+    stopTimer = setTimeout(function () {
+      if (on) return;
+      stopLayers();
+      ctx.suspend();
+    }, wasLive ? 800 : 60);
+  }
+
+  btn.addEventListener("click", function () {
+    hideHint();
+    if (on || armed) disable(); else enable();
+  });
+
+  // "armed": it was on last visit; start on the first gesture (autoplay rule)
+  var GESTURES = ["pointerdown", "pointerup", "keydown"];
+  function onGesture(e) {
+    if (btn.contains(e.target)) return;
+    if (e.type === "keydown" && e.key === "Escape") return;
+    if (armed) enable({ silent: true });
+    else if (on && ctx && ctx.state !== "running" && !document.hidden) ctx.resume();
+    else removeArm();
+  }
+  function addArm() { GESTURES.forEach(function (t) { document.addEventListener(t, onGesture, true); }); }
+  function removeArm() { GESTURES.forEach(function (t) { document.removeEventListener(t, onGesture, true); }); }
+
+  document.addEventListener("visibilitychange", function () {
+    if (!ctx || !on) return;
+    clearTimeout(stopTimer);
+    if (document.hidden) {
+      stopEvents();
+      stopViz();
+      ramp(master.gain, 0, 0.04);
+      stopTimer = setTimeout(function () { if (document.hidden && ctx) ctx.suspend(); }, 250);
+    } else {
+      ctx.resume().then(function () {
+        if (!on || document.hidden) return;
+        ramp(master.gain, 1, 0.12);
+        scheduleEvents();
+        startViz();
+      });
+    }
+  });
+
+  // ---------- UI sounds ----------
+  var HOVER_SEL = "a, button, .mini, .services > li, .loop, .video__facade";
+  var hoverEl = null, lastHover = 0;
+
+  document.addEventListener("pointerover", function (e) {
+    if (e.pointerType !== "mouse") return; // no hover sounds on touch / pen
+    var el = e.target.closest && e.target.closest(HOVER_SEL);
+    if (!el || el === hoverEl) return;
+    hoverEl = el;
+    var t = performance.now();
+    if (t - lastHover < 70) return;
+    lastHover = t;
+    play("hover");
+  });
+  document.addEventListener("pointerout", function (e) {
+    if (hoverEl && !(e.relatedTarget && hoverEl.contains(e.relatedTarget))) hoverEl = null;
+  });
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest && e.target.closest("a, button");
+    if (!el || btn.contains(el) || el.closest(".sound-hint")) return;
+    if (el.classList.contains("js-copy")) return; // chime plays on "vb:copied" (successful copy)
+    if (el.classList.contains("video__facade") && !(e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) {
+      play("trailer");
+      trailerDucked = true;
+      trailerInView = true;
+      updateMix(0.45);
+      return;
+    }
+    play("click");
+  }, true);
+
+  document.addEventListener("vb:copied", function () { play("copy"); });
+
+  document.addEventListener("sceneweights", function (e) {
+    if (e.detail) weights = e.detail;
+    updateMix(0.06);
+  });
+
+  document.addEventListener("scenechange", function (e) {
+    scene = (e.detail && e.detail.scene) || document.documentElement.dataset.scene || "default";
+    if (!raf) { drawStatic(); setTimeout(function () { if (!raf) drawStatic(); }, 750); } // follow the accent colour
+  });
+
+  // ---------- scroll-driven mix ----------
+  if ("IntersectionObserver" in window) {
+    // keep ambience down while the started trailer is on screen
+    var trailer = document.querySelector(".video[data-yt]");
+    if (trailer) {
+      new IntersectionObserver(function (entries) {
+        trailerInView = entries[0].isIntersecting;
+        updateMix(0.45);
+      }).observe(trailer);
+    }
+
+    // soft swell when a new section reaches the middle of the screen
+    var currentSection = null, lastSwell = 0;
+    var sectionObs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting || e.target.id === currentSection) return;
+        var first = currentSection === null;
+        currentSection = e.target.id;
+        var t = performance.now();
+        if (!first && t - lastSwell > 500) { lastSwell = t; play("section"); }
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    document.querySelectorAll("main > section[id]").forEach(function (s) { sectionObs.observe(s); });
+  }
+
+  // ---------- toggle visualizer ----------
+  var canvas = btn.querySelector(".sound-toggle__viz");
+  var g2d = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+  var raf = 0, freq = null;
+  var GROUPS = [[0, 2], [2, 4], [4, 9], [9, 20], [20, 56]]; // analyser bins (~190 Hz each)
+
+  function sizeCanvas() {
+    if (!canvas) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.round(18 * dpr);
+    canvas.height = Math.round(14 * dpr);
+  }
+
+  function drawBars(levels, color, alpha) {
+    if (!g2d) return;
+    var w = canvas.width, h = canvas.height, n = levels.length;
+    var gap = w * 0.09, bw = (w - gap * (n - 1)) / n, min = h * 0.14;
+    g2d.clearRect(0, 0, w, h);
+    g2d.globalAlpha = alpha == null ? 1 : alpha;
+    g2d.fillStyle = color;
+    for (var i = 0; i < n; i++) {
+      var bh = Math.max(min, levels[i] * h);
+      g2d.fillRect(i * (bw + gap), (h - bh) / 2, bw, bh);
+    }
+    g2d.globalAlpha = 1;
+  }
+
+  function accentColor() {
+    var v = window.getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+    return v || ACCENT;
+  }
+
+  function drawStatic() {
+    if (on) drawBars([0.35, 0.65, 0.9, 0.6, 0.35], accentColor());
+    else if (armed) drawBars([0.35, 0.65, 0.9, 0.6, 0.35], accentColor(), 0.5);
+    else drawBars([0, 0, 0, 0, 0], GREY);
+  }
+
+  function frame() {
+    raf = window.requestAnimationFrame(frame);
+    analyser.getByteFrequencyData(freq);
+    var levels = GROUPS.map(function (r) {
+      var sum = 0;
+      for (var i = r[0]; i < r[1]; i++) sum += freq[i];
+      return Math.pow(sum / (r[1] - r[0]) / 255, 0.8);
+    });
+    drawBars(levels, accentColor());
+  }
+
+  function startViz() {
+    if (raf || !on || !analyser || document.hidden) return;
+    if (mqReduce.matches || !g2d) { drawStatic(); return; }
+    freq = new Uint8Array(analyser.frequencyBinCount);
+    frame();
+  }
+
+  function stopViz() {
+    if (raf) window.cancelAnimationFrame(raf);
+    raf = 0;
+    drawStatic();
+  }
+
+  function renderToggle() {
+    btn.setAttribute("aria-pressed", on || armed ? "true" : "false");
+    btn.classList.toggle("is-on", on);
+    btn.classList.toggle("is-armed", armed);
+    if (!raf) drawStatic();
+  }
+
+  // ---------- first-visit hint ----------
+  var hint = document.querySelector(".sound-hint"), hintTimer = 0;
+  function showHint() {
+    if (!hint) return;
+    hint.hidden = false;
+    store(HINT_KEY, "1");
+    hintTimer = setTimeout(hideHint, 8000);
+    var close = hint.querySelector(".sound-hint__close");
+    if (close) close.addEventListener("click", hideHint);
+  }
+  function hideHint() {
+    if (!hint) return;
+    clearTimeout(hintTimer);
+    hint.hidden = true;
+  }
+
+  // ---------- init ----------
+  sizeCanvas();
+  var saved = read(KEY);
+  if (saved === "on") {
+    armed = true;
+    addArm();
+  } else if (saved === null && read(HINT_KEY) === null) {
+    showHint();
+  }
+  renderToggle();
+
+  if (mqReduce.addEventListener) {
+    mqReduce.addEventListener("change", function () { stopViz(); startViz(); });
+  }
+
+  // read-only status for debugging: VBAudio.status()
+  window.VBAudio = {
+    status: function () {
+      var peak = 0, sample = 0;
+      if (analyser && on) {
+        var d = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(d);
+        for (var i = 0; i < d.length; i++) if (d[i] > peak) peak = d[i];
+        var td = new Float32Array(analyser.fftSize);
+        analyser.getFloatTimeDomainData(td);
+        for (var j = 0; j < td.length; j++) if (Math.abs(td[j]) > sample) sample = Math.abs(td[j]);
+      }
+      return {
+        on: on,
+        armed: armed,
+        context: ctx ? ctx.state : "none",
+        layers: layers ? { base: layers.base.target, revenge: layers.revenge.target, roots: layers.roots.target } : null,
+        scene: scene,
+        analyserPeak: peak,
+        // output sample peak of the current ~5 ms window, in dBFS
+        windowPeakDb: sample > 0 ? Math.round(20 * Math.log10(sample) * 10) / 10 : null
+      };
+    }
+  };
+})();
