@@ -1,7 +1,10 @@
 /* =========================================================
    Optional page sound – plain Web Audio API, no libraries.
 
-   - OFF by default. No AudioContext and no audio request until the visitor turns it on.
+   - ON by default. Browsers only let a page play sound after the visitor's first click, tap or
+     key press, so the page waits for that ("armed") unless this browser already allows playback.
+     The Sound button mutes it; that choice is remembered. Audio files are requested only when
+     sound actually starts.
    - assets/audio/manifest.json maps slot -> file. Slots without a file use the
      synthesized placeholders below. Only files listed in the manifest are requested.
    - Ambience works like game snapshots: a base pad for the whole page plus one
@@ -625,12 +628,27 @@
     }, wasLive ? 800 : 60);
   }
 
+  // Some browsers already allow playback on load (a site the visitor uses often, or one they
+  // allowed): start right away there. Everywhere else the context stays suspended until a gesture.
+  function tryAutostart() {
+    if (document.hidden) return; // opened in a background tab: wait for the first gesture instead
+    try {
+      ensureContext();
+      if (ctx.state === "running") { enable({ silent: true }); return; }
+      var p = ctx.resume();
+      if (p && p.then) {
+        p.then(function () { if (armed && ctx.state === "running") enable({ silent: true }); })
+          .catch(function () { /* blocked until a gesture */ });
+      }
+    } catch (e) { /* no audio */ }
+  }
+
   btn.addEventListener("click", function () {
     hideHint();
     if (on || armed) disable(); else enable();
   });
 
-  // "armed": it was on last visit; start on the first gesture (autoplay rule)
+  // "armed": sound is wanted (the default, or on last visit); start on the first gesture (autoplay rule)
   var GESTURES = ["pointerdown", "pointerup", "keydown"];
   function onGesture(e) {
     if (btn.contains(e.target)) return;
@@ -827,11 +845,12 @@
   // ---------- init ----------
   sizeCanvas();
   var saved = read(KEY);
-  if (saved === "on") {
+  if (saved !== "off") {
+    // on by default; only an explicit "off" from an earlier visit keeps it silent
     armed = true;
     addArm();
-  } else if (saved === null && read(HINT_KEY) === null) {
-    showHint();
+    tryAutostart();
+    if (saved === null && read(HINT_KEY) === null) showHint();
   }
   renderToggle();
 
