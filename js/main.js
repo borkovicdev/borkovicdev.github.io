@@ -474,25 +474,36 @@ const LINKS = {
   // Open state: .is-open on the item, aria-expanded="true"; a closed panel is [hidden] (and inert
   // while it animates shut). Height + fade via the Web Animations API, none under reduced motion.
   // Every state change dispatches a bubbling "vb:disclosure" ({ open }) on the button (js/audio.js).
-  // Items in a grid row that holds an open item get .is-row-open (no stretching next to it).
-  var DISC_MS = 300;
+  // Items in a grid row that holds an open (or still animating) item get .is-row-open: they stop
+  // stretching and keep the height they had while the row was closed (inline min-height), so
+  // only the toggled card changes size, both on the way open and on the way shut.
+  var DISC_OPEN_MS = 460, DISC_CLOSE_MS = 360;
+  var DISC_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
   var discItems = [], discGrids = [];
   var CUE_HTML = '<span class="disc__cue" aria-hidden="true">Details<span class="disc__icon"></span></span>';
 
-  // row = same grid + same offsetTop (offsetTop ignores the reveal transform; reads first, then writes)
-  function syncDiscRows() {
+  // row = same grid + same offsetTop (offsetTop ignores the reveal transform; reads first, then writes).
+  // freeze: items that newly join an open row keep their current (closed-row) height.
+  function syncDiscRows(freeze) {
     var rows = {};
     var keys = discItems.map(function (it) {
       var key = it.grid + ":" + it.el.offsetTop;
-      if (it.open) rows[key] = true;
+      if (it.open || it.busy) rows[key] = true;
       return key;
     });
-    discItems.forEach(function (it, i) { it.el.classList.toggle("is-row-open", !!rows[keys[i]]); });
+    var heights = discItems.map(function (it, i) {
+      return freeze && rows[keys[i]] && !it.el.classList.contains("is-row-open") ? it.el.offsetHeight : 0;
+    });
+    discItems.forEach(function (it, i) {
+      var on = !!rows[keys[i]];
+      if (!on) it.el.style.minHeight = "";
+      else if (heights[i]) it.el.style.minHeight = heights[i] + "px";
+      it.el.classList.toggle("is-row-open", on);
+    });
   }
 
   function setDisc(it, open, animate) {
     if (it.open === open) return;
-    it.open = open;
     var panel = it.panel;
     var from = null, fromOpacity = open ? 0 : 1;
     if (it.anim) {
@@ -502,6 +513,12 @@ const LINKS = {
       it.anim.cancel();
       it.anim = null;
     }
+    var animated = !!animate && !reduceMotion.matches && typeof panel.animate === "function";
+    it.open = open;
+    it.busy = animated;
+    // mark the row while its layout is still the old one (the heights are frozen from it)
+    syncDiscRows(true);
+
     it.btn.setAttribute("aria-expanded", open ? "true" : "false");
     it.el.classList.toggle("is-open", open);
     if (open) {
@@ -510,11 +527,10 @@ const LINKS = {
     } else {
       panel.setAttribute("inert", "");
     }
-    syncDiscRows();
 
-    if (!animate || reduceMotion.matches || typeof panel.animate !== "function") {
+    if (!animated) {
       panel.style.overflow = "";
-      if (!open) panel.hidden = true;
+      if (!open) { panel.hidden = true; syncDiscRows(true); }
       return;
     }
     var full = panel.getBoundingClientRect().height;
@@ -523,13 +539,15 @@ const LINKS = {
     var anim = panel.animate([
       { height: from + "px", opacity: fromOpacity },
       { height: (open ? full : 0) + "px", opacity: open ? 1 : 0 }
-    ], { duration: DISC_MS, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
+    ], { duration: open ? DISC_OPEN_MS : DISC_CLOSE_MS, easing: DISC_EASE });
     it.anim = anim;
     anim.onfinish = function () {
       if (it.anim !== anim) return;
       it.anim = null;
+      it.busy = false;
       panel.style.overflow = "";
       if (!it.open) panel.hidden = true;
+      syncDiscRows(true); // a fully closed row goes back to equal, stretched heights
     };
   }
 
@@ -551,7 +569,7 @@ const LINKS = {
     el.classList.add("is-disc");
 
     if (discGrids.indexOf(el.parentNode) === -1) discGrids.push(el.parentNode);
-    var it = { el: el, btn: btn, panel: panel, open: false, anim: null, grid: discGrids.indexOf(el.parentNode) };
+    var it = { el: el, btn: btn, panel: panel, open: false, busy: false, anim: null, grid: discGrids.indexOf(el.parentNode) };
     discItems.push(it);
     btn.addEventListener("click", function () {
       setDisc(it, !it.open, true);
@@ -563,7 +581,12 @@ const LINKS = {
     var discRaf = 0;
     window.addEventListener("resize", function () {
       if (discRaf) return;
-      discRaf = window.requestAnimationFrame(function () { discRaf = 0; syncDiscRows(); });
+      discRaf = window.requestAnimationFrame(function () {
+        discRaf = 0;
+        // the frozen heights belong to the old width: drop them and regroup the rows
+        discItems.forEach(function (it) { it.el.style.minHeight = ""; });
+        syncDiscRows(false);
+      });
     });
   }
 
