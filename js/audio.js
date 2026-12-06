@@ -339,9 +339,9 @@
 
   // ---------- ambience (synth placeholders) ----------
   // Peak targets (measured at the output): default bed ~ -24 dBFS, project layer ~ -21 dBFS
-  // (with the bed ~6 dB down underneath). Each builder connects into `out` (the layer gain)
+  // (with the bed ~17 dB down underneath). Each builder connects into `out` (the layer gain)
   // and returns { nodes: [...to stop], fx: {...} }.
-  var LEVEL = { base: 0.03, revenge: 0.025, roots: 0.028 };
+  var LEVEL = { base: 0.03, revenge: 0.04, roots: 0.075 };
 
   var AMB = {
     amb_base: function (out) {
@@ -367,11 +367,18 @@
       pulse.connect(pulseDepth);
       var sub = osc("sine", 55), subG = gain(0.6, drone);
       var sub2 = osc("sine", 55.6), sub2G = gain(0.3, drone);
-      var fifth = osc("sawtooth", 82.4), fifthLp = filter("lowpass", 240, 2), fifthG = gain(0.22, drone);
-      var sweep = osc("sine", 0.09), sweepDepth = gain(120, fifthLp.frequency);
+      var fifth = osc("sawtooth", 82.4), fifthLp = filter("lowpass", 380, 2), fifthG = gain(0.22, drone);
+      var sweep = osc("sine", 0.09), sweepDepth = gain(160, fifthLp.frequency);
       sub.connect(subG); sub2.connect(sub2G);
       fifth.connect(fifthLp); fifthLp.connect(fifthG);
       sweep.connect(sweepDepth);
+      // tension a semitone apart, in the range small speakers can play (the sub alone is inaudible there)
+      var tenA = osc("sawtooth", 220), tenB = osc("sawtooth", 233.1), tenLp = filter("lowpass", 600, 0.8), tenG = gain(0.2, drone);
+      tenA.connect(tenLp); tenB.connect(tenLp); tenLp.connect(tenG);
+      // engine-room air
+      var air = noise(true), airBp = filter("bandpass", 430, 0.9), airG = gain(0.6, lvl);
+      var airLfo = osc("sine", 0.05), airDepth = gain(0.2, airG.gain);
+      air.connect(airBp); airBp.connect(airG); airLfo.connect(airDepth);
       // distant rumble
       var n = noise(true), nLp = filter("lowpass", 90, 0.7), nG = gain(0.6, lvl);
       var rum = osc("sine", 0.07), rumDepth = gain(0.35, nG.gain);
@@ -382,6 +389,7 @@
       echoIn.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(echoOut);
       return {
         nodes: [lvl, drone, pulse, pulseDepth, sub, subG, sub2, sub2G, fifth, fifthLp, fifthG, sweep, sweepDepth,
+                tenA, tenB, tenLp, tenG, air, airBp, airG, airLfo, airDepth,
                 n, nLp, nG, rum, rumDepth, echoIn, delay, fb, echoOut],
         fx: { echo: echoIn }
       };
@@ -396,7 +404,7 @@
       var lfo2 = osc("sine", 0.07), depth2 = gain(1500, lp.frequency);
       lfo.connect(depth); lfo2.connect(depth2);
       // soft water bed
-      var w = noise(true), wBp = filter("bandpass", 520, 0.6), wLp = filter("lowpass", 1400, 0.5), wG = gain(0.5, lvl);
+      var w = noise(true), wBp = filter("bandpass", 520, 0.6), wLp = filter("lowpass", 1400, 0.5), wG = gain(0.9, lvl);
       w.connect(wBp); wBp.connect(wLp); wLp.connect(wG);
       var bab1 = osc("sine", 5.3), bab1D = gain(0.15, wG.gain);
       var bab2 = osc("sine", 3.1), bab2D = gain(180, wBp.frequency);
@@ -526,8 +534,10 @@
   }
 
   // The mix follows the smoothed scene weights from js/main.js ("sceneweights"), so the
-  // ambience morphs together with the colours. The bed is ducked by up to ~6 dB in
-  // proportion to the project weights.
+  // ambience morphs together with the colours. The bed is ducked by up to ~17 dB in
+  // proportion to the project weights, so a project scene sounds like its own place and the
+  // bed only keeps the floor from going empty.
+  var BED_DUCK = 0.86;
   var weights = (window.VBScene && window.VBScene.weights()) || { "default": 1, revenge: 0, roots: 0 };
 
   function updateMix(timeConstant) {
@@ -535,7 +545,7 @@
     var tc = timeConstant || 0.06;
     var duck = trailerDucked && trailerInView;
     var wr = weights.revenge || 0, wt = weights.roots || 0;
-    setTarget(layers.base, duck ? 0 : 1 - 0.5 * (wr + wt), tc);
+    setTarget(layers.base, duck ? 0 : Math.max(0, 1 - BED_DUCK * (wr + wt)), tc);
     setTarget(layers.revenge, duck ? 0 : wr, tc);
     setTarget(layers.roots, duck ? 0 : wt, tc);
     scheduleEvents();
@@ -834,6 +844,32 @@
     test: function (slot, sc) {
       var r = play(String(slot), sc ? String(sc) : scene);
       return r ? { slot: r.slot, scene: r.scene, source: r.source } : null;
+    },
+    // For level checks: resolves with the output RMS / peak and band energies (dBFS) over ~170 ms.
+    measure: function () {
+      if (!analyser || !on || !ctx) return null;
+      var a = ctx.createAnalyser();
+      a.fftSize = 8192;
+      a.smoothingTimeConstant = 0;
+      analyser.connect(a);
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          var td = new Float32Array(a.fftSize), fd = new Float32Array(a.frequencyBinCount);
+          a.getFloatTimeDomainData(td);
+          a.getFloatFrequencyData(fd);
+          try { analyser.disconnect(a); } catch (e) { /* already */ }
+          var sum = 0, pk = 0;
+          for (var i = 0; i < td.length; i++) { sum += td[i] * td[i]; if (Math.abs(td[i]) > pk) pk = Math.abs(td[i]); }
+          var hz = ctx.sampleRate / a.fftSize;
+          var db = function (x) { return x > 0 ? Math.round(10 * Math.log10(x) * 10) / 10 : null; };
+          var band = function (lo, hi) {
+            var e = 0;
+            for (var k = Math.max(1, Math.floor(lo / hz)); k <= Math.min(fd.length - 1, Math.ceil(hi / hz)); k++) e += Math.pow(10, fd[k] / 10);
+            return db(e);
+          };
+          resolve({ rmsDb: db(sum / td.length), peakDb: db(pk * pk), lowDb: band(20, 150), midDb: band(150, 1000), highDb: band(1000, 8000) });
+        }, 400);
+      });
     },
     status: function () {
       var peak = 0, sample = 0;

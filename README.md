@@ -108,7 +108,7 @@ the placeholder is used.
 | `copy` | the e-mail address was copied successfully | soft chime, under ~500 ms incl. decay |
 | `section` | a new section reaches the middle of the screen | soft swell, ~250–400 ms |
 | `trailer` | the YouTube trailer is started (all ambience then fades out while the trailer is on screen) | under ~800 ms |
-| `amb_base` | the whole page while sound is on (calm pad); ~6 dB down under a project layer | seamless loop, 20–40 s |
+| `amb_base` | the whole page while sound is on (calm pad); ~17 dB down under a project layer, so a project scene sounds like its own place | seamless loop, 20–40 s |
 | `amb_revenge` | `revenge` scene (tense pulsing drone, rumble; the placeholder adds sonar pings and radio static every few seconds) | seamless loop, 20–40 s |
 | `amb_roots` | `roots` scene (wind, water; the placeholder adds bird-like chirps) | seamless loop, 20–40 s |
 
@@ -173,7 +173,7 @@ layout changes), the weights are smoothed over ~200 ms so wheel steps and anchor
 - Discrete bits follow the dominant scene with hysteresis: `<html data-scene>`, `theme-color`, the project-title
   marker and the `scenechange` event.
 - Audio: a `sceneweights` event carries the smoothed weights; the ambient layers follow them continuously and the
-  bed is ducked by up to ~6 dB in proportion to the project weights. UI sounds switch to their scene variants
+  bed is ducked by up to ~17 dB in proportion to the project weights. UI sounds switch to their scene variants
   (see *Scene variants of the UI sounds* above).
 
 Without JavaScript the page stays in the default theme.
