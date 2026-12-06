@@ -52,10 +52,6 @@
         </button>
         <a class="nav__cta" href="#contact">Contact</a>
       </nav>
-      <p class="sound-hint" role="status" hidden>
-        <span>This page plays sound – mute it here</span>
-        <button class="sound-hint__close" type="button" aria-label="Dismiss">×</button>
-      </p>
     </div>
   </header>
 
@@ -448,5 +444,14 @@
       <p>Šaľa, Slovakia · Remote (CET)</p>
     </div>
   </footer>
+  <!-- Sound prompt: shown by js/audio.js on a first visit, until the visitor has chosen -->
+  <div class="sound-prompt" role="dialog" aria-labelledby="sound-prompt-title" aria-describedby="sound-prompt-text" hidden>
+    <p class="sound-prompt__title" id="sound-prompt-title">This site has sound</p>
+    <p class="sound-prompt__text" id="sound-prompt-text">Interface sounds and an ambience that changes with each project. You can switch it any time with the Sound button at the top.</p>
+    <div class="sound-prompt__actions">
+      <button class="btn btn--primary" type="button" data-sound-choice="on">Turn sound on</button>
+      <button class="btn sound-prompt__no" type="button" data-sound-choice="off">No thanks</button>
+    </div>
+  </div>
 </body>
 </html>

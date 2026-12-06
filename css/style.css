@@ -344,35 +344,36 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
   }
 }
 
-.sound-hint {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: var(--gutter);
-  z-index: 11;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: calc(100vw - 2 * var(--gutter));
-  padding: 6px 6px 6px 14px;
+/* First-visit sound prompt (js/audio.js): a card at the bottom of the screen; the page stays usable */
+.sound-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(12px, 3vh, 28px);
+  z-index: 90;
+  width: min(440px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  padding: 18px 20px 16px;
   background: var(--bg-raised);
   border: 1px solid var(--line-strong);
-  border-left: 2px solid var(--accent);
+  border-top: 2px solid var(--accent);
   border-radius: var(--radius);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  font-size: 0.88rem;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
   color: var(--text);
 }
-.sound-hint__close {
-  min-width: 32px;
-  min-height: 32px;
-  background: transparent;
-  border: 0;
-  color: var(--text-dim);
-  font-size: 1.2rem;
-  line-height: 1;
-  cursor: pointer;
+.sound-prompt[hidden] { display: none; }
+.sound-prompt__title { margin: 0 0 6px; font-size: 1.05rem; font-weight: 700; }
+.sound-prompt__text { margin: 0 0 14px; color: var(--text-dim); font-size: 0.95rem; }
+.sound-prompt__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.sound-prompt__actions .btn { flex: 1 1 auto; }
+.sound-prompt .sound-prompt__no { background: transparent; color: var(--text); border-color: var(--line-strong); }
+.sound-prompt .sound-prompt__no:hover { border-color: var(--text-faint); }
+@media (prefers-reduced-motion: no-preference) {
+  .sound-prompt { animation: sound-prompt-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes sound-prompt-in {
+    from { opacity: 0; transform: translate(-50%, 16px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
 }
-.sound-hint__close:hover { color: var(--text); }
 
 /* ---------- Loops (shared) ---------- */
 .loop {

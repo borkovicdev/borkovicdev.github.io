@@ -1,10 +1,10 @@
 /* =========================================================
    Optional page sound – plain Web Audio API, no libraries.
 
-   - ON by default. Browsers only let a page play sound after the visitor's first click, tap or
-     key press, so the page waits for that ("armed") unless this browser already allows playback.
-     The Sound button mutes it; that choice is remembered. Audio files are requested only when
-     sound actually starts.
+   - OFF until the visitor chooses. A first visit shows a prompt ("This site has sound"); the
+     answer is a click, so the browser lets sound start at once. The choice is remembered: "on"
+     starts again on the next visit with the first click, tap or key press (or on load where the
+     browser allows it), "off" stays silent. Audio files are requested only when sound starts.
    - assets/audio/manifest.json maps slot -> file. Slots without a file use the
      synthesized placeholders below. Only files listed in the manifest are requested.
    - Ambience works like game snapshots: a base pad for the whole page plus one
@@ -20,7 +20,6 @@
   document.documentElement.classList.add("has-audio");
 
   var KEY = "vb-sound";          // "on" | "off"
-  var HINT_KEY = "vb-sound-hint"; // set once the first-visit hint was shown
   var BASE = "assets/audio/";
   var SLOTS = ["hover", "click", "open", "close", "toggle_on", "toggle_off", "copy", "section", "trailer",
                "amb_base", "amb_revenge", "amb_roots"];
@@ -644,11 +643,11 @@
   }
 
   btn.addEventListener("click", function () {
-    hideHint();
+    hidePrompt();
     if (on || armed) disable(); else enable();
   });
 
-  // "armed": sound is wanted (the default, or on last visit); start on the first gesture (autoplay rule)
+  // "armed": sound was chosen on an earlier visit; start on the first gesture (autoplay rule)
   var GESTURES = ["pointerdown", "pointerup", "keydown"];
   function onGesture(e) {
     if (btn.contains(e.target)) return;
@@ -702,7 +701,7 @@
 
   document.addEventListener("click", function (e) {
     var el = e.target.closest && e.target.closest("a, button");
-    if (!el || btn.contains(el) || el.closest(".sound-hint")) return;
+    if (!el || btn.contains(el) || el.closest(".sound-prompt")) return;
     if (el.classList.contains("js-copy")) return; // chime plays on "vb:copied" (successful copy)
     if (el.matches && el.matches("[data-disclosure]")) return; // open / close plays on "vb:disclosure"
     if (el.classList.contains("video__facade") && !(e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) {
@@ -826,31 +825,37 @@
     if (!raf) drawStatic();
   }
 
-  // ---------- first-visit hint ----------
-  var hint = document.querySelector(".sound-hint"), hintTimer = 0;
-  function showHint() {
-    if (!hint) return;
-    hint.hidden = false;
-    store(HINT_KEY, "1");
-    hintTimer = setTimeout(hideHint, 8000);
-    var close = hint.querySelector(".sound-hint__close");
-    if (close) close.addEventListener("click", hideHint);
+  // ---------- first-visit prompt ----------
+  var promptEl = document.querySelector(".sound-prompt"), promptTimer = 0;
+  function showPrompt() {
+    if (!promptEl) return;
+    promptTimer = setTimeout(function () { promptEl.hidden = false; }, 900);
+    promptEl.addEventListener("click", function (e) {
+      var choice = e.target.closest && e.target.closest("[data-sound-choice]");
+      if (!choice) return;
+      var inside = promptEl.contains(document.activeElement);
+      hidePrompt();
+      if (inside) { try { btn.focus({ preventScroll: true }); } catch (err) { btn.focus(); } }
+      if (choice.getAttribute("data-sound-choice") === "on") enable();
+      else store(KEY, "off");
+    });
   }
-  function hideHint() {
-    if (!hint) return;
-    clearTimeout(hintTimer);
-    hint.hidden = true;
+  function hidePrompt() {
+    if (!promptEl) return;
+    clearTimeout(promptTimer);
+    promptEl.hidden = true;
   }
 
   // ---------- init ----------
   sizeCanvas();
   var saved = read(KEY);
-  if (saved !== "off") {
-    // on by default; only an explicit "off" from an earlier visit keeps it silent
+  if (saved === "on") {
+    // chosen on an earlier visit: start with the first gesture, or at once where the browser allows it
     armed = true;
     addArm();
     tryAutostart();
-    if (saved === null && read(HINT_KEY) === null) showHint();
+  } else if (saved === null) {
+    showPrompt(); // first visit: ask
   }
   renderToggle();
 

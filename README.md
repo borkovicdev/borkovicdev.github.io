@@ -78,12 +78,13 @@ changes, update the `LINK PREVIEW` block in `index.html`.
 
 ## Sound
 
-The page has sound (`js/audio.js`, plain Web Audio API). It is **on by default**. Browsers only let a page
-play sound after the visitor's first click, tap or key press, so the sound starts with that first interaction
-(scrolling alone does not count); in a browser that already allows playback it starts on load. The **Sound**
-button in the header mutes it. Audio files are requested only when sound actually starts.
-A mute is remembered in `localStorage` and the page then stays silent on later visits until the visitor turns
-sound back on. First-time visitors see a short hint next to the button that says where to mute it.
+The page has optional sound (`js/audio.js`, plain Web Audio API). It is **off until the visitor chooses**:
+a first visit shows a small prompt at the bottom of the screen ("This site has sound") with *Turn sound on* and
+*No thanks*. The answer is a click, so the browser lets the sound start at once. The choice is remembered in
+`localStorage`: after "on", sound starts again on the next visit with the first click, tap or key press (or on
+load where the browser already allows playback); after "no" the page stays silent and the prompt does not
+come back. The **Sound** button in the header switches it at any time. Audio files are requested only when
+sound actually starts.
 
 **All sounds that ship today are synthesized placeholders** generated in the browser. Replace any of them with
 a real file through `assets/audio/manifest.json`:
