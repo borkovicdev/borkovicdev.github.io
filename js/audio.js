@@ -47,6 +47,9 @@
   var stopTimer = 0;
   var trailerDucked = false, trailerInView = false;
   var scene = document.documentElement.dataset.scene || "default"; // dominant scene (js/main.js, "scenechange")
+  // One-shot when the visitor scrolls into another section. Off for now: set to true to bring
+  // it back (slots "section", "section_revenge", "section_roots" stay in place).
+  var SECTION_SOUND = false;
   var lastUi = null;   // { slot, scene, source } of the last one-shot, for VBAudio.status()
 
   // ---------- audio graph ----------
@@ -79,9 +82,27 @@
     limiter.connect(analyser);
     analyser.connect(ctx.destination);
 
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    // 12 s of noise: long enough that the looped ambience beds do not repeat audibly
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 12, ctx.sampleRate);
     var d = noiseBuf.getChannelData(0);
     for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    // The browser can suspend or interrupt a running context on its own (audio device change,
+    // phone call, sleep). Bring it back, or wait for the next gesture if it needs one.
+    ctx.onstatechange = function () {
+      if (!on || document.hidden || ctx.state === "closed") return;
+      if (ctx.state === "running") { // back again, whichever way it was resumed
+        ramp(master.gain, 1, 0.12);
+        scheduleEvents();
+        startViz();
+        return;
+      }
+      try {
+        var p = ctx.resume();
+        if (p && p.catch) p.catch(function () { /* needs a gesture */ });
+      } catch (e) { /* needs a gesture */ }
+      addArm();
+    };
   }
 
   function live() { return on && ctx && ctx.state === "running" && !document.hidden; }
@@ -343,14 +364,16 @@
   // Peak targets (measured at the output): default bed ~ -24 dBFS, project layer ~ -21 dBFS
   // (with the bed ~17 dB down underneath). Each builder connects into `out` (the layer gain)
   // and returns { nodes: [...to stop], fx: {...} }.
-  var LEVEL = { base: 0.03, revenge: 0.04, roots: 0.075 };
+  // The slow movement inside each layer is kept shallow (single modulations around 6 dB), so a
+  // layer is heard as one continuous loop and never sinks to silence between swells.
+  var LEVEL = { base: 0.034, revenge: 0.04, roots: 0.075 };
 
   var AMB = {
     amb_base: function (out) {
       var lp = filter("lowpass", 560, 0.5), lvl = gain(LEVEL.base, out);
       lp.connect(lvl);
       var nodes = [lp, lvl];
-      [["triangle", 110, 0.5], ["sine", 110.7, 0.5], ["sine", 164.8, 0.2], ["sine", 220.4, 0.08]].forEach(function (v) {
+      [["triangle", 110, 0.6], ["sine", 110.4, 0.2], ["sine", 164.8, 0.2], ["sine", 220.4, 0.08]].forEach(function (v) {
         var o = osc(v[0], v[1]), g = gain(v[2], lp);
         o.connect(g);
         nodes.push(o, g);
@@ -365,10 +388,10 @@
       var lvl = gain(LEVEL.revenge, out);
       // slowly pulsing low drone
       var drone = gain(0.65, lvl);
-      var pulse = osc("sine", 0.45), pulseDepth = gain(0.35, drone.gain);
+      var pulse = osc("sine", 0.45), pulseDepth = gain(0.18, drone.gain);
       pulse.connect(pulseDepth);
-      var sub = osc("sine", 55), subG = gain(0.6, drone);
-      var sub2 = osc("sine", 55.6), sub2G = gain(0.3, drone);
+      var sub = osc("sine", 55), subG = gain(0.7, drone);
+      var sub2 = osc("sine", 55.6), sub2G = gain(0.2, drone);
       var fifth = osc("sawtooth", 82.4), fifthLp = filter("lowpass", 380, 2), fifthG = gain(0.22, drone);
       var sweep = osc("sine", 0.09), sweepDepth = gain(160, fifthLp.frequency);
       sub.connect(subG); sub2.connect(sub2G);
@@ -383,7 +406,7 @@
       air.connect(airBp); airBp.connect(airG); airLfo.connect(airDepth);
       // distant rumble
       var n = noise(true), nLp = filter("lowpass", 90, 0.7), nG = gain(0.6, lvl);
-      var rum = osc("sine", 0.07), rumDepth = gain(0.35, nG.gain);
+      var rum = osc("sine", 0.07), rumDepth = gain(0.2, nG.gain);
       n.connect(nLp); nLp.connect(nG); rum.connect(rumDepth);
       // echo line for the sonar pings
       var echoIn = gain(1), delay = ctx.createDelay(1), fb = gain(0.38), echoOut = gain(0.55, out);
@@ -402,7 +425,7 @@
       // wind
       var n = noise(true), hp = filter("highpass", 800, 0.5), lp = filter("lowpass", 4500, 0.4), g = gain(0.6, lvl);
       n.connect(hp); hp.connect(lp); lp.connect(g);
-      var lfo = osc("sine", 0.11), depth = gain(0.4, g.gain);
+      var lfo = osc("sine", 0.11), depth = gain(0.25, g.gain);
       var lfo2 = osc("sine", 0.07), depth2 = gain(1500, lp.frequency);
       lfo.connect(depth); lfo2.connect(depth2);
       // soft water bed
@@ -487,18 +510,42 @@
     eventTimers.revenge = eventTimers.roots = 0;
   }
 
+  // Encoders (MP3, AAC) pad a file with silence at both ends, which would be heard as a gap on
+  // every pass. Loop only the part between the first and the last audible sample.
+  function loopBounds(buf) {
+    var n = buf.length, first = n, last = -1, EPS = 1e-4;
+    for (var c = 0; c < buf.numberOfChannels; c++) {
+      var d = buf.getChannelData(c), i = 0, j = n - 1;
+      while (i < first && Math.abs(d[i]) < EPS) i++;
+      while (j > last && Math.abs(d[j]) < EPS) j--;
+      if (i < first) first = i;
+      if (j > last) last = j;
+    }
+    if (last - first < buf.sampleRate * 0.5) return null; // silent or too short: loop the whole file
+    return { start: first / buf.sampleRate, end: (last + 1) / buf.sampleRate };
+  }
+
+  // Every ambience layer runs as an endless loop from the moment sound is switched on; the
+  // scene only changes how loud each one is (see updateMix).
   function makeLayer(slot) {
     var out = gain(0, ambBus), built;
     if (buffers[slot]) {
-      var s = ctx.createBufferSource();
+      var s = ctx.createBufferSource(), bounds = loopBounds(buffers[slot]);
       s.buffer = buffers[slot]; s.loop = true;
+      if (bounds) { s.loopStart = bounds.start; s.loopEnd = bounds.end; }
       s.connect(out);
+      s.start(0, bounds ? bounds.start : 0);
       built = { nodes: [s] };
     } else {
       built = AMB[slot](out);
+      built.nodes.forEach(function (n) {
+        if (!n.start) return;
+        // looped noise beds start at different spots, so no two of them play the same noise
+        if (n.buffer === noiseBuf) n.start(0, Math.random() * noiseBuf.duration);
+        else n.start();
+      });
     }
     var nodes = built.nodes;
-    nodes.forEach(function (n) { if (n.start) n.start(); });
     return {
       out: out,
       fx: built.fx || null,
@@ -668,12 +715,13 @@
       ramp(master.gain, 0, 0.04);
       stopTimer = setTimeout(function () { if (document.hidden && ctx) ctx.suspend(); }, 250);
     } else {
+      addArm(); // if the browser refuses to resume without a gesture, the next one does it
       ctx.resume().then(function () {
         if (!on || document.hidden) return;
         ramp(master.gain, 1, 0.12);
         scheduleEvents();
         startViz();
-      });
+      }).catch(function () { /* waits for a gesture */ });
     }
   });
 
@@ -742,18 +790,20 @@
       }).observe(trailer);
     }
 
-    // soft swell when a new section reaches the middle of the screen
-    var currentSection = null, lastSwell = 0;
-    var sectionObs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (!e.isIntersecting || e.target.id === currentSection) return;
-        var first = currentSection === null;
-        currentSection = e.target.id;
-        var t = performance.now();
-        if (!first && t - lastSwell > 500) { lastSwell = t; play("section", scene); }
-      });
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    document.querySelectorAll("main > section[id]").forEach(function (s) { sectionObs.observe(s); });
+    // soft swell when a new section reaches the middle of the screen (SECTION_SOUND, off for now)
+    if (SECTION_SOUND) {
+      var currentSection = null, lastSwell = 0;
+      var sectionObs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || e.target.id === currentSection) return;
+          var first = currentSection === null;
+          currentSection = e.target.id;
+          var t = performance.now();
+          if (!first && t - lastSwell > 500) { lastSwell = t; play("section", scene); }
+        });
+      }, { rootMargin: "-45% 0px -50% 0px" });
+      document.querySelectorAll("main > section[id]").forEach(function (s) { sectionObs.observe(s); });
+    }
   }
 
   // ---------- toggle visualizer ----------

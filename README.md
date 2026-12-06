@@ -109,7 +109,7 @@ the placeholder is used.
 | `open` / `close` | an expandable card is opened / closed | under ~200 ms |
 | `toggle_on` / `toggle_off` | sound is switched on / off | under ~300 ms |
 | `copy` | the e-mail address was copied successfully | soft chime, under ~500 ms incl. decay |
-| `section` | a new section reaches the middle of the screen | soft swell, ~250–400 ms |
+| `section` | a new section reaches the middle of the screen – **switched off for now** (`SECTION_SOUND` in `js/audio.js`) | soft swell, ~250–400 ms |
 | `trailer` | the YouTube trailer is started (all ambience then fades out while the trailer is on screen) | under ~800 ms |
 | `amb_base` | the whole page while sound is on (calm pad); ~17 dB down under a project layer, so a project scene sounds like its own place | seamless loop, 20–40 s |
 | `amb_revenge` | `revenge` scene (tense pulsing drone, rumble; the placeholder adds sonar pings and radio static every few seconds) | seamless loop, 20–40 s |
@@ -145,6 +145,11 @@ Lookup order for a slot in a scene – a real file always wins over a placeholde
 So supplying only `click` replaces the click in all three scenes; add `click_roots` / `click_revenge` to give
 a scene its own version. In the default scene only the base slot is used. `hover` and `click` (files included)
 get a small random pitch change of about ±3 % per play, so repeats do not sound identical.
+
+All three ambience layers start together when sound is switched on and run as endless loops; scrolling only
+changes how loud each one is. An ambience file is looped between its first and last audible sample, so the
+silence an MP3 or AAC encoder adds at both ends does not become a gap. The loop itself still has to be cut
+seamlessly (same material at the end and at the start).
 
 Format: mp3 or ogg, mono or stereo. Ambient loops must loop without a gap or click. Files are played at unity
 gain, so master them to the levels the placeholders use (measured sample peaks at the output):
