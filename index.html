@@ -211,24 +211,40 @@
       <div class="more">
         <p class="more__label">Also in the works</p>
         <div class="more__grid">
-          <article class="mini" aria-labelledby="unann-title">
-            <p class="mini__tag">ALIEN studio</p>
-            <h3 id="unann-title" class="mini__title">Unannounced projects</h3>
-            <dl class="facts facts--mini">
-              <div><dt>Role</dt><dd>Lead Developer</dd></div>
-              <div><dt>Scope</dt><dd>Two unannounced titles</dd></div>
-            </dl>
-            <p class="mini__foot">Details after announcement.</p>
+          <!-- Expandable cards (data-disc): js/main.js turns the h3 into a toggle button and collapses
+               .disc__panel. Without JS the panels are simply visible. -->
+          <article class="mini" aria-labelledby="unann-title" data-disc>
+            <div class="disc__head">
+              <p class="mini__tag">ALIEN studio</p>
+              <h3 id="unann-title" class="mini__title">Unannounced projects</h3>
+              <dl class="facts facts--mini">
+                <div><dt>Role</dt><dd>Lead Developer</dd></div>
+                <div><dt>Scope</dt><dd>Two unannounced titles</dd></div>
+              </dl>
+            </div>
+            <div class="disc__panel" id="unann-more">
+              <div class="disc__inner">
+                <p>As Lead Developer I am responsible for the technical side of both titles. Engine, genre and platforms are not public yet; I can share more once the studio announces them.</p>
+              </div>
+            </div>
           </article>
 
-          <article class="mini" aria-labelledby="kebab-title">
-            <p class="mini__tag">Own project · Unity</p>
-            <h3 id="kebab-title" class="mini__title">Kebab VR Simulator</h3>
-            <dl class="facts facts--mini">
-              <div><dt>Platform</dt><dd>Standalone Meta Quest and PC VR</dd></div>
-              <div><dt>Team</dt><dd>2 people · in development</dd></div>
-            </dl>
-            <p class="mini__foot">Supported by a €15,000 grant from the Slovak Arts Council (Fond na podporu umenia).</p>
+          <article class="mini" aria-labelledby="kebab-title" data-disc>
+            <div class="disc__head">
+              <p class="mini__tag">Own project · Unity</p>
+              <h3 id="kebab-title" class="mini__title">Kebab VR Simulator</h3>
+              <dl class="facts facts--mini">
+                <div><dt>Platform</dt><dd>Standalone Meta Quest and PC VR</dd></div>
+                <div><dt>Team</dt><dd>2 people · in development</dd></div>
+              </dl>
+              <p class="mini__foot">Supported by a €15,000 grant from the Slovak Arts Council (Fond na podporu umenia).</p>
+            </div>
+            <div class="disc__panel" id="kebab-more">
+              <div class="disc__inner">
+                <p>My part: project lead, lead developer and sound designer. Built in Unity for standalone Meta Quest and PC VR by a team of two.</p>
+                <p class="disc__aside">Screenshots and video will be added here when the game is ready to show.</p>
+              </div>
+            </div>
           </article>
         </div>
       </div>
@@ -238,27 +254,108 @@
     <section class="wrap block" id="services" aria-labelledby="services-title">
       <h2 id="services-title" class="section-title"><span class="idx" aria-hidden="true">02</span>What I do</h2>
       <ol class="services">
-        <li>
-          <h3>VR gameplay and levels in Unity</h3>
-          <ul class="tags tags--small"><li>XR Interaction Toolkit</li><li>OpenXR</li><li>Meta XR SDK</li><li>Hand tracking</li><li>Passthrough</li></ul>
+        <!-- Expandable items (data-disc), same pattern as the "Also in the works" cards -->
+        <li data-disc>
+          <div class="disc__head">
+            <h3>VR gameplay and levels in Unity</h3>
+            <ul class="tags tags--small"><li>XR Interaction Toolkit</li><li>OpenXR</li><li>Meta XR SDK</li><li>Hand tracking</li><li>Passthrough</li></ul>
+          </div>
+          <div class="disc__panel" id="svc-vr-more">
+            <div class="disc__inner">
+              <p>Interaction and gameplay programming for VR, and complete playable levels that I own technically from the first blockout to a build that runs on the target headset.</p>
+              <h4 class="disc__title">Typical work</h4>
+              <ul class="points">
+                <li>Interaction and gameplay systems with XR Interaction Toolkit, OpenXR and Meta XR SDK</li>
+                <li>Hand tracking and passthrough features</li>
+                <li>Level scripting and sequences</li>
+                <li>Setting up the Unity side so artists and designers can work without a programmer next to them</li>
+              </ul>
+              <p class="disc__meta"><span class="disc__label">Platforms</span> Meta Quest 2 and 3 (standalone), PC VR</p>
+              <p class="disc__meta"><span class="disc__label">Seen in</span> <a href="#rc-title">Revenge Code VR</a></p>
+              <p class="disc__mail"><a href="mailto:borkovicdev@gmail.com?subject=VR%20gameplay%20in%20Unity">Email me about this</a></p>
+            </div>
+          </div>
         </li>
-        <li>
-          <h3>Quest performance optimisation</h3>
-          <p>Profiling and optimising Unity games for Meta Quest 2 and 3.</p>
-          <p class="services__note">Client work under NDA</p>
+        <li data-disc>
+          <div class="disc__head">
+            <h3>Quest performance optimisation</h3>
+            <p>Profiling and optimising Unity games for Meta Quest 2 and 3.</p>
+            <p class="services__note">Client work under NDA</p>
+          </div>
+          <div class="disc__panel" id="svc-quest-more">
+            <div class="disc__inner">
+              <p>I profile the game on the headset first, find where the frame time really goes, and fix that. Standalone VR is mobile hardware, so the frame budget is tight on both CPU and GPU.</p>
+              <h4 class="disc__title">Typical work</h4>
+              <ul class="points">
+                <li>Rendering: draw calls and batching, shader cost, overdraw, URP settings</li>
+                <li>Memory and loading: textures, asset loading with Addressables</li>
+                <li>CPU: scripts, physics, garbage-collection spikes</li>
+                <li>Bringing a PC VR project to standalone Quest</li>
+              </ul>
+              <p class="disc__meta">I can walk you through the approach on a call.</p>
+              <p class="disc__mail"><a href="mailto:borkovicdev@gmail.com?subject=Quest%20optimisation">Email me about this</a></p>
+            </div>
+          </div>
         </li>
-        <li>
-          <h3>General Unity development</h3>
-          <p>Gameplay programming, level scripting, UI and audio integration for non-VR Unity projects.</p>
+        <li data-disc>
+          <div class="disc__head">
+            <h3>General Unity development</h3>
+            <p>Gameplay programming, level scripting, UI and audio integration for non-VR Unity projects.</p>
+          </div>
+          <div class="disc__panel" id="svc-unity-more">
+            <div class="disc__inner">
+              <p>Not only VR. I take the same work on flat-screen Unity projects, either as an extra programmer in an existing team or on a defined part of the game.</p>
+              <h4 class="disc__title">Typical work</h4>
+              <ul class="points">
+                <li>Gameplay programming in C#</li>
+                <li>Level scripting and UI</li>
+                <li>Audio integration</li>
+                <li>Multiplayer with Unity Netcode</li>
+                <li>Git-based workflow and CI</li>
+              </ul>
+              <p class="disc__mail"><a href="mailto:borkovicdev@gmail.com?subject=Unity%20development">Email me about this</a></p>
+            </div>
+          </div>
         </li>
-        <li>
-          <h3>Game audio</h3>
-          <p>From sound design to implementation.</p>
-          <ul class="tags tags--small"><li>FMOD</li><li>Reaper</li></ul>
+        <li data-disc>
+          <div class="disc__head">
+            <h3>Game audio</h3>
+            <p>From sound design to implementation.</p>
+            <ul class="tags tags--small"><li>FMOD</li><li>Reaper</li></ul>
+          </div>
+          <div class="disc__panel" id="svc-audio-more">
+            <div class="disc__inner">
+              <p>I cover the whole chain: designing the sounds, building the FMOD project and implementing it in the engine, so the audio reacts to what happens in the game.</p>
+              <h4 class="disc__title">Typical work</h4>
+              <ul class="points">
+                <li>Sound design in Reaper</li>
+                <li>FMOD Studio projects: events, buses, banks, snapshots</li>
+                <li>Parameters driven by gameplay, for example weather or intensity</li>
+                <li>Integration in Unity and Unreal Engine</li>
+              </ul>
+              <p class="disc__meta"><span class="disc__label">Seen in</span> <a href="#rc-title">Revenge Code VR</a>, <a href="#roots-title">Roots of the Valley</a></p>
+              <p class="disc__mail"><a href="mailto:borkovicdev@gmail.com?subject=Game%20audio">Email me about this</a></p>
+            </div>
+          </div>
         </li>
-        <li>
-          <h3>Unreal Engine support</h3>
-          <p>Gameplay logic in Blueprints and C++.</p>
+        <li data-disc>
+          <div class="disc__head">
+            <h3>Unreal Engine support</h3>
+            <p>Gameplay logic in Blueprints and C++.</p>
+          </div>
+          <div class="disc__panel" id="svc-unreal-more">
+            <div class="disc__inner">
+              <p>Programming support for teams working in Unreal Engine, mainly gameplay logic. I can join a project that is already in development.</p>
+              <h4 class="disc__title">Typical work</h4>
+              <ul class="points">
+                <li>Gameplay logic in Blueprints and C++</li>
+                <li>Gameplay systems such as grids and pathfinding</li>
+                <li>Audio implementation with FMOD</li>
+              </ul>
+              <p class="disc__meta"><span class="disc__label">Seen in</span> <a href="#roots-title">Roots of the Valley</a></p>
+              <p class="disc__mail"><a href="mailto:borkovicdev@gmail.com?subject=Unreal%20Engine%20support">Email me about this</a></p>
+            </div>
+          </div>
         </li>
       </ol>
     </section>

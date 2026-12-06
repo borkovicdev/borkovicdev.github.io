@@ -90,6 +90,7 @@ a real file through `assets/audio/manifest.json`:
 {
   "hover": "hover.ogg",
   "click": "click.ogg",
+  "click_roots": "click-wood.ogg",
   "amb_base": "ambience-base.ogg"
 }
 ```
@@ -100,8 +101,9 @@ the placeholder is used.
 
 | Slot | Plays when | Replacement file |
 |---|---|---|
-| `hover` | mouse enters a link, button, project card, service item or video loop (max. one per 70 ms, never on touch) | very short tick, 20–60 ms, the quietest sound |
-| `click` | a link or button is clicked | under ~150 ms |
+| `hover` | mouse enters a link, button, card toggle, project card, service item or video loop (max. one per 70 ms, never on touch) | very short tick, 20–60 ms, the quietest sound |
+| `click` | a link or button is clicked (not a card toggle – that plays `open` / `close`) | under ~150 ms |
+| `open` / `close` | an expandable card is opened / closed | under ~200 ms |
 | `toggle_on` / `toggle_off` | sound is switched on / off | under ~300 ms |
 | `copy` | the e-mail address was copied successfully | soft chime, under ~500 ms incl. decay |
 | `section` | a new section reaches the middle of the screen | soft swell, ~250–400 ms |
@@ -110,12 +112,44 @@ the placeholder is used.
 | `amb_revenge` | `revenge` scene (tense pulsing drone, rumble; the placeholder adds sonar pings and radio static every few seconds) | seamless loop, 20–40 s |
 | `amb_roots` | `roots` scene (wind, water; the placeholder adds bird-like chirps) | seamless loop, 20–40 s |
 
+#### Scene variants of the UI sounds
+
+`hover`, `click`, `section`, `open` and `close` change character with the scene: neutral by default, wooden in
+Roots of the Valley, military / modern HUD in Revenge Code VR. Each has two optional variant slots named
+`<slot>_revenge` and `<slot>_roots`:
+
+| Base slot | Revenge Code VR | Roots of the Valley |
+|---|---|---|
+| `hover` | `hover_revenge` – thin high digital tick | `hover_roots` – light, high wooden tick |
+| `click` | `click_revenge` – tight confirm blip | `click_roots` – fuller, lower knock |
+| `open` | `open_revenge` – rising two-tone HUD cue | `open_roots` – two knocks, rising |
+| `close` | `close_revenge` – falling two-tone HUD cue | `close_roots` – two knocks, falling |
+| `section` | `section_revenge` – short filtered sweep, a little harsher | `section_roots` – warm, darker swell |
+
+`toggle_on`, `toggle_off`, `copy` and `trailer` sound the same everywhere.
+
+Which scene a sound belongs to: a control inside a project card (`data-scene-zone` in `index.html`) always uses
+that card's scene, so a button in the Roots card always sounds wooden. Everything else (header, navigation, the
+`section` swell) follows the dominant scene, i.e. where the visitor has scrolled to.
+
+Lookup order for a slot in a scene – a real file always wins over a placeholder:
+
+1. file for `<slot>_<scene>` (e.g. `click_roots`)
+2. file for `<slot>` (e.g. `click`)
+3. placeholder for `<slot>_<scene>`
+4. placeholder for `<slot>`
+
+So supplying only `click` replaces the click in all three scenes; add `click_roots` / `click_revenge` to give
+a scene its own version. In the default scene only the base slot is used. `hover` and `click` (files included)
+get a small random pitch change of about ±3 % per play, so repeats do not sound identical.
+
 Format: mp3 or ogg, mono or stereo. Ambient loops must loop without a gap or click. Files are played at unity
 gain, so master them to the levels the placeholders use (measured sample peaks at the output):
 
 | Layer | Peak level |
 |---|---|
-| UI one-shots (`copy`, `click`, `toggle_*`, `trailer`) | around −16 dBFS (the `hover` tick is quieter) |
+| UI one-shots (`copy`, `click`, `open`, `close`, `toggle_*`, `trailer`) | around −16 dBFS (the `hover` tick is quieter) |
+| Scene variants (`*_revenge`, `*_roots`) | same as their base slot – a variant should not stand out against the neutral version; `hover_*` stays the quietest |
 | Default bed (`amb_base`) | around −24 dBFS |
 | Project scene (`amb_revenge` / `amb_roots`, bed underneath) | around −21 dBFS |
 
@@ -139,7 +173,8 @@ layout changes), the weights are smoothed over ~200 ms so wheel steps and anchor
 - Discrete bits follow the dominant scene with hysteresis: `<html data-scene>`, `theme-color`, the project-title
   marker and the `scenechange` event.
 - Audio: a `sceneweights` event carries the smoothed weights; the ambient layers follow them continuously and the
-  bed is ducked by up to ~6 dB in proportion to the project weights.
+  bed is ducked by up to ~6 dB in proportion to the project weights. UI sounds switch to their scene variants
+  (see *Scene variants of the UI sounds* above).
 
 Without JavaScript the page stays in the default theme.
 

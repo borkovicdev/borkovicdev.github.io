@@ -19,8 +19,14 @@
   var KEY = "vb-sound";          // "on" | "off"
   var HINT_KEY = "vb-sound-hint"; // set once the first-visit hint was shown
   var BASE = "assets/audio/";
-  var SLOTS = ["hover", "click", "toggle_on", "toggle_off", "copy", "section", "trailer",
+  var SLOTS = ["hover", "click", "open", "close", "toggle_on", "toggle_off", "copy", "section", "trailer",
                "amb_base", "amb_revenge", "amb_roots"];
+  // UI slots with scene variants: "<slot>_revenge" / "<slot>_roots" (e.g. "click_roots").
+  // Lookup in play(): file for the variant -> file for the base slot -> synth variant -> synth base.
+  var SCENE_SLOTS = ["hover", "click", "section", "open", "close"];
+  var SCENES = ["revenge", "roots"];
+  var VARIED = { hover: true, click: true }; // small random pitch change per play (about +-3 %)
+  SCENE_SLOTS.forEach(function (s) { SCENES.forEach(function (sc) { SLOTS.push(s + "_" + sc); }); });
   var ACCENT = "#ff7a33"; // fallback; the live value is the CSS --accent of the current scene
   var GREY = "#5c5f66";
 
@@ -38,6 +44,8 @@
   var layers = null;   // { base, revenge, roots }
   var stopTimer = 0;
   var trailerDucked = false, trailerInView = false;
+  var scene = document.documentElement.dataset.scene || "default"; // dominant scene (js/main.js, "scenechange")
+  var lastUi = null;   // { slot, scene, source } of the last one-shot, for VBAudio.status()
 
   // ---------- audio graph ----------
   function ensureContext() {
@@ -99,25 +107,91 @@
 
   // ---------- one-shots (synth placeholders) ----------
   // Peaks roughly -20 to -30 dBFS; the hover tick is the quietest.
+  // Each builder gets (t, r): start time and pitch ratio (r is only varied for hover / click).
   var SYNTH = {
-    hover: function (t) {
+    hover: function (t, r) {
+      r = r || 1;
       var out = gain(1, uiBus);
-      var n = noise(), bp = filter("bandpass", 3200, 1.4), ng = gain(0, out);
+      var n = noise(), bp = filter("bandpass", 3200 * r, 1.4), ng = gain(0, out);
       env(ng, t, 0.12, 0.002, 0.03);
       n.connect(bp); bp.connect(ng);
       n.start(t, Math.random() * 1.5); n.stop(t + 0.05);
-      var o = osc("sine", 1800), og = gain(0, out);
+      var o = osc("sine", 1800 * r), og = gain(0, out);
       env(og, t, 0.012, 0.002, 0.035);
       o.connect(og); o.start(t); o.stop(t + 0.06);
       cleanup([n, bp, ng, o, og, out], o);
     },
-    click: function (t) {
-      var o = osc("sine", 900), g = gain(0, uiBus);
-      o.frequency.setValueAtTime(900, t);
-      o.frequency.exponentialRampToValueAtTime(300, t + 0.07);
+    click: function (t, r) {
+      r = r || 1;
+      var o = osc("sine", 900 * r), g = gain(0, uiBus);
+      o.frequency.setValueAtTime(900 * r, t);
+      o.frequency.exponentialRampToValueAtTime(300 * r, t + 0.07);
       env(g, t, 0.09, 0.003, 0.07);
       o.connect(g); o.start(t); o.stop(t + 0.1);
       cleanup([o, g], o);
+    },
+    // card expanded / collapsed: softer rising / falling relatives of the click
+    open: function (t) { glide(t, 360, 760); },
+    close: function (t) { glide(t, 760, 360); },
+
+    // --- Roots of the Valley: wooden ---
+    hover_roots: function (t, r) { knock(t, 2100 * (r || 1), 0.014, 0.02); },
+    click_roots: function (t, r) { knock(t, 640 * (r || 1), 0.042, 0.08); },
+    open_roots: function (t) { knock(t, 520, 0.04, 0.06); knock(t + 0.075, 700, 0.036, 0.06); },
+    close_roots: function (t) { knock(t, 700, 0.04, 0.06); knock(t + 0.075, 520, 0.036, 0.06); },
+    section_roots: function (t) {
+      // lower, darker swell than the default one, with a soft low body
+      var n = noise(), lp = filter("lowpass", 160, 0.6), g = gain(0, uiBus);
+      lp.frequency.setValueAtTime(160, t);
+      lp.frequency.exponentialRampToValueAtTime(800, t + 0.24);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.05, t + 0.17);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+      n.connect(lp); lp.connect(g);
+      n.start(t, Math.random() * 1.5); n.stop(t + 0.4);
+      cleanup([n, lp, g], n);
+      var o = osc("triangle", 92), og = gain(0, uiBus);
+      o.frequency.setValueAtTime(92, t);
+      o.frequency.exponentialRampToValueAtTime(110, t + 0.3);
+      og.gain.setValueAtTime(0.0001, t);
+      og.gain.exponentialRampToValueAtTime(0.02, t + 0.17);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+      o.connect(og); o.start(t); o.stop(t + 0.4);
+      cleanup([o, og], o);
+    },
+
+    // --- Revenge Code VR: military / modern HUD ---
+    hover_revenge: function (t, r) {
+      keyTick(t, 6000, 0.05);
+      blip(t, "square", 3400 * (r || 1), 0, 0.008, 0.014, 3);
+    },
+    click_revenge: function (t, r) {
+      r = r || 1;
+      keyTick(t, 3500, 0.06);
+      blip(t + 0.004, "square", 1320 * r, 1760 * r, 0.035, 0.04, 2.5);
+    },
+    open_revenge: function (t) {
+      keyTick(t, 4000, 0.04);
+      blip(t, "square", 880, 0, 0.03, 0.045, 2.5);
+      blip(t + 0.06, "square", 1320, 0, 0.03, 0.05, 2.5);
+    },
+    close_revenge: function (t) {
+      keyTick(t, 4000, 0.04);
+      blip(t, "square", 1320, 0, 0.03, 0.045, 2.5);
+      blip(t + 0.06, "square", 880, 0, 0.03, 0.05, 2.5);
+    },
+    section_revenge: function (t) {
+      // short narrow sweep with a little buzz: harsher than the default swell
+      var n = noise(), o = osc("sawtooth", 110), og = gain(0.3), bp = filter("bandpass", 500, 2.5), g = gain(0, uiBus);
+      bp.frequency.setValueAtTime(500, t);
+      bp.frequency.exponentialRampToValueAtTime(4200, t + 0.2);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.06, t + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      n.connect(bp); o.connect(og); og.connect(bp); bp.connect(g);
+      n.start(t, Math.random() * 1.5); o.start(t);
+      n.stop(t + 0.26); o.stop(t + 0.26);
+      cleanup([n, o, og, bp, g], n);
     },
     toggle_on: function (t) { notes(t, [660, 990]); },
     toggle_off: function (t) { notes(t, [990, 660]); },
@@ -173,17 +247,94 @@
     });
   }
 
-  function play(slot) {
-    if (!live()) return;
+  function glide(t, f0, f1) {
+    var o = osc("sine", f0), g = gain(0, uiBus);
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + 0.08);
+    env(g, t, 0.06, 0.01, 0.09);
+    o.connect(g); o.start(t); o.stop(t + 0.12);
+    cleanup([o, g], o);
+  }
+
+  // Wood block: a few inharmonic partials with a very fast decay (higher ones die first)
+  // plus a tiny band-limited noise transient for the strike.
+  var WOOD = [[1, 1, "triangle"], [2.32, 0.5, "sine"], [4.25, 0.22, "sine"]]; // [ratio, level, wave]
+  function knock(t, f, peak, decay) {
+    var out = gain(1, uiBus), nodes = [out], first = null;
+    WOOD.forEach(function (p, i) {
+      var fp = f * p[0], o = osc(p[2], fp), g = gain(0, out);
+      o.frequency.setValueAtTime(fp * 1.02, t);
+      o.frequency.exponentialRampToValueAtTime(fp, t + 0.01);
+      env(g, t, peak * p[1], 0.0015, decay / (1 + i));
+      o.connect(g); o.start(t); o.stop(t + decay + 0.03);
+      nodes.push(o, g);
+      if (!first) first = o;
+    });
+    var n = noise(), bp = filter("bandpass", Math.min(f * 3, 8000), 1.6), ng = gain(0, out);
+    env(ng, t, peak * 0.8, 0.0008, 0.01);
+    n.connect(bp); bp.connect(ng);
+    n.start(t, Math.random() * 1.5); n.stop(t + 0.025);
+    nodes.push(n, bp, ng);
+    cleanup(nodes, first);
+  }
+
+  // HUD blip: square / triangle through a bandpass, optional pitch step at 40 % of its length.
+  function blip(t, type, f0, f1, peak, dur, q) {
+    var o = osc(type, f0), bp = filter("bandpass", f0, q), g = gain(0, uiBus);
+    if (f1) {
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.setValueAtTime(f1, t + dur * 0.4);
+      bp.frequency.setValueAtTime(f0, t);
+      bp.frequency.setValueAtTime(f1, t + dur * 0.4);
+    }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.002);
+    g.gain.setValueAtTime(peak, t + dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(bp); bp.connect(g); o.start(t); o.stop(t + dur + 0.01);
+    cleanup([o, bp, g], o);
+  }
+
+  // radio-key style noise tick
+  function keyTick(t, freq, peak) {
+    var n = noise(), bp = filter("bandpass", freq, 1.2), g = gain(0, uiBus);
+    env(g, t, peak, 0.0005, 0.006);
+    n.connect(bp); bp.connect(g);
+    n.start(t, Math.random() * 1.5); n.stop(t + 0.015);
+    cleanup([n, bp, g], n);
+  }
+
+  // Scene of a sound: the project card it happened in, otherwise the dominant scene.
+  function sceneOf(el) {
+    var zone = el && el.closest ? el.closest("[data-scene-zone]") : null;
+    var z = zone ? zone.getAttribute("data-scene-zone") : "";
+    return z === "revenge" || z === "roots" ? z : scene;
+  }
+
+  // play(slot, sc): sc = scene for slots with variants (defaults to the dominant scene).
+  function play(slot, sc) {
+    if (!live()) return null;
+    sc = sc || scene;
+    var variant = SCENE_SLOTS.indexOf(slot) !== -1 && SCENES.indexOf(sc) !== -1 ? slot + "_" + sc : "";
+    var name = variant && buffers[variant] ? variant
+      : buffers[slot] ? slot
+      : variant && SYNTH[variant] ? variant
+      : SYNTH[slot] ? slot : "";
+    if (!name) return null;
     var t = ctx.currentTime + 0.005;
-    if (buffers[slot]) {
+    var r = VARIED[slot] ? 1 + (Math.random() * 2 - 1) * 0.03 : 1;
+    var source = buffers[name] ? "file" : "synth";
+    if (source === "file") {
       var s = ctx.createBufferSource(), g = gain(1, uiBus);
-      s.buffer = buffers[slot];
+      s.buffer = buffers[name];
+      s.playbackRate.value = r;
       s.connect(g); s.start(t);
       cleanup([s, g], s);
-      return;
+    } else {
+      SYNTH[name](t, r);
     }
-    if (SYNTH[slot]) SYNTH[slot](t);
+    lastUi = { slot: name, scene: sc, source: source };
+    return lastUi;
   }
 
   // ---------- ambience (synth placeholders) ----------
@@ -377,7 +528,6 @@
   // The mix follows the smoothed scene weights from js/main.js ("sceneweights"), so the
   // ambience morphs together with the colours. The bed is ducked by up to ~6 dB in
   // proportion to the project weights.
-  var scene = document.documentElement.dataset.scene || "default";
   var weights = (window.VBScene && window.VBScene.weights()) || { "default": 1, revenge: 0, roots: 0 };
 
   function updateMix(timeConstant) {
@@ -501,18 +651,22 @@
   });
 
   // ---------- UI sounds ----------
-  var HOVER_SEL = "a, button, .mini, .services > li, .loop, .video__facade";
+  // Scene: inside a project card ([data-scene-zone]) the card's scene, elsewhere the dominant one.
+  var HOVER_SEL = "a, button, [data-disclosure], .mini, .services > li, .loop, .video__facade";
   var hoverEl = null, lastHover = 0;
 
   document.addEventListener("pointerover", function (e) {
     if (e.pointerType !== "mouse") return; // no hover sounds on touch / pen
     var el = e.target.closest && e.target.closest(HOVER_SEL);
+    // an expandable card is one hover target (its toggle covers the head), links inside keep their own tick
+    var card = el && el.tagName !== "A" && el.closest("[data-disc]");
+    if (card) el = card;
     if (!el || el === hoverEl) return;
     hoverEl = el;
     var t = performance.now();
     if (t - lastHover < 70) return;
     lastHover = t;
-    play("hover");
+    play("hover", sceneOf(el));
   });
   document.addEventListener("pointerout", function (e) {
     if (hoverEl && !(e.relatedTarget && hoverEl.contains(e.relatedTarget))) hoverEl = null;
@@ -522,6 +676,7 @@
     var el = e.target.closest && e.target.closest("a, button");
     if (!el || btn.contains(el) || el.closest(".sound-hint")) return;
     if (el.classList.contains("js-copy")) return; // chime plays on "vb:copied" (successful copy)
+    if (el.matches && el.matches("[data-disclosure]")) return; // open / close plays on "vb:disclosure"
     if (el.classList.contains("video__facade") && !(e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) {
       play("trailer");
       trailerDucked = true;
@@ -529,10 +684,15 @@
       updateMix(0.45);
       return;
     }
-    play("click");
+    play("click", sceneOf(el));
   }, true);
 
   document.addEventListener("vb:copied", function () { play("copy"); });
+
+  // expandable cards: dispatched on the [data-disclosure] toggle, detail.open = new state
+  document.addEventListener("vb:disclosure", function (e) {
+    play(e.detail && e.detail.open ? "open" : "close", sceneOf(e.target));
+  });
 
   document.addEventListener("sceneweights", function (e) {
     if (e.detail) weights = e.detail;
@@ -563,7 +723,7 @@
         var first = currentSection === null;
         currentSection = e.target.id;
         var t = performance.now();
-        if (!first && t - lastSwell > 500) { lastSwell = t; play("section"); }
+        if (!first && t - lastSwell > 500) { lastSwell = t; play("section", scene); }
       });
     }, { rootMargin: "-45% 0px -50% 0px" });
     document.querySelectorAll("main > section[id]").forEach(function (s) { sectionObs.observe(s); });
@@ -669,8 +829,12 @@
     mqReduce.addEventListener("change", function () { stopViz(); startViz(); });
   }
 
-  // read-only status for debugging: VBAudio.status()
+  // status for debugging: VBAudio.status(); VBAudio.test("click", "roots") plays a slot if sound is on
   window.VBAudio = {
+    test: function (slot, sc) {
+      var r = play(String(slot), sc ? String(sc) : scene);
+      return r ? { slot: r.slot, scene: r.scene, source: r.source } : null;
+    },
     status: function () {
       var peak = 0, sample = 0;
       if (analyser && on) {
@@ -687,6 +851,7 @@
         context: ctx ? ctx.state : "none",
         layers: layers ? { base: layers.base.target, revenge: layers.revenge.target, roots: layers.roots.target } : null,
         scene: scene,
+        lastUi: lastUi ? { slot: lastUi.slot, scene: lastUi.scene, source: lastUi.source } : null,
         analyserPeak: peak,
         // output sample peak of the current ~5 ms window, in dBFS
         windowPeakDb: sample > 0 ? Math.round(20 * Math.log10(sample) * 10) / 10 : null

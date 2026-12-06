@@ -766,9 +766,10 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
   .more__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
 .mini {
+  --disc-pad: clamp(20px, 2.5vw, 28px);
   display: flex;
   flex-direction: column;
-  padding: clamp(20px, 2.5vw, 28px);
+  padding: var(--disc-pad);
   background: var(--bg-raised);
   border: 1px solid var(--line);
   border-top: 2px solid var(--accent);
@@ -813,11 +814,11 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
   .services > li:last-child:nth-child(odd) { grid-column: span 2; }
 }
 .services > li {
+  --disc-pad: clamp(22px, 2.6vw, 32px);
   counter-increment: svc;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: clamp(22px, 2.6vw, 32px);
+  padding: var(--disc-pad);
   background: var(--bg-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -845,6 +846,153 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
   color: var(--text-faint);
 }
 .services .tags { margin-top: 2px; }
+.services .disc__head { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- Expandable cards: services + "Also in the works" (js/main.js, data-disc) ----------
+   Markup: [data-disc] > .disc__head (h3 inside) + .disc__panel#id > .disc__inner.
+   Without JS: no button, panels are plain visible content.
+   With JS: the item gets .is-disc, the h3 text is wrapped in button.disc__btn[data-disclosure]
+   (aria-expanded / aria-controls), whose ::after stretches over the whole head so the full
+   header area is the toggle. Open state = .is-open on the item + aria-expanded="true";
+   a closed panel is [hidden] (inert while it animates shut). */
+.disc__head { position: relative; }
+.mini > .disc__head { display: flex; flex-direction: column; }
+/* closed cards fill the stretched grid row, so the foot line and the cue stay at the bottom */
+.mini.is-disc:not(.is-open) > .disc__head { flex-grow: 1; }
+/* in a grid row with an open item, nobody stretches (no empty boxes next to a tall open card) */
+.is-disc.is-row-open { align-self: start; }
+
+/* hairline divider above the detail, drawn as a background so the panel has no margins
+   (keeps the height animation exact) */
+.disc__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 37px;
+  background: linear-gradient(var(--line), var(--line)) 0 18px / 100% 1px no-repeat;
+}
+/* the mini cards already end in ruled facts / a foot line: no extra divider */
+.mini .disc__inner { padding-top: 16px; background: none; }
+.disc__inner > p { color: var(--text-dim); max-width: 60ch; }
+.disc__title {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.disc__inner .points li { margin-bottom: 8px; color: var(--text-dim); }
+.disc__inner .points li:last-child { margin-bottom: 0; }
+.disc__inner .disc__meta { font-size: 0.92rem; }
+.disc__label {
+  margin-right: 0.6em;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.disc__meta a { color: var(--text); }
+.disc__aside { font-size: 0.92rem; }
+.mini .disc__inner > p:not(.disc__aside) { font-size: 0.95rem; }
+.disc__inner .disc__mail { font-size: 0.92rem; }
+.disc__mail a {
+  display: inline-block;
+  padding-block: 4px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration-color: var(--accent);
+}
+.disc__mail a::after { content: " \2192"; color: var(--accent); }
+
+/* toggle button: looks like the plain heading text */
+.disc__btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.disc__btn:focus-visible { outline: none; }
+/* the hit area: the whole head plus the card padding around it (to the card's inner edge) */
+.disc__btn::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: calc(-1 * var(--disc-pad)) calc(-1 * var(--disc-pad)) calc(-1 * var(--disc-pad));
+  border-radius: var(--radius);
+}
+.is-open .disc__btn::after { bottom: 0; }
+.disc__btn:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 0; }
+
+/* the "Details +" cue, top right of the head (decorative, inside the button, aria-hidden) */
+.disc__cue {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  transition: color 0.2s ease;
+}
+.disc__icon {
+  position: relative;
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  transition: border-color 0.2s ease, transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.disc__icon::before,
+.disc__icon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 2px;
+  margin: -1px 0 0 -4px;
+  background: var(--accent);
+  border-radius: 1px;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.disc__icon::after { transform: rotate(90deg); }
+/* open: the plus turns into a minus */
+.is-open .disc__icon { transform: rotate(180deg); }
+.is-open .disc__icon::after { transform: rotate(0deg); }
+.mini.is-disc .mini__tag { padding-right: 7.5em; }
+/* "Seen in" links jump to the project titles: keep them clear of the sticky header */
+.feature__title { scroll-margin-top: 96px; }
+
+/* hover over the toggle area (the button's ::after covers the head, so :hover is the head) */
+.is-disc { transition: border-color 0.2s ease; }
+.disc__btn:focus-visible .disc__cue { color: var(--text); }
+.disc__btn:focus-visible .disc__icon { border-color: var(--accent); }
+/* (hover: hover) so a tap on a touch screen does not leave a sticky hover state */
+@media (hover: hover) {
+  .disc__btn:hover .disc__cue { color: var(--text); }
+  .disc__btn:hover .disc__icon { border-color: var(--accent); }
+  /* card edge lights up too (own rules so browsers without :has ignore just these) */
+  .is-disc:has(.disc__btn:hover) { border-color: var(--line-strong); }
+  .mini.is-disc:has(.disc__btn:hover) { border-top-color: var(--accent); }
+}
 
 /* ---------- Timeline ---------- */
 .timeline li {
