@@ -2,6 +2,9 @@
 
 Static one-page site: `index.html`, `css/style.css`, `js/main.js`, `assets/`. No build step.
 
+Font: Geist (variable, self-hosted) in `assets/fonts/` – latin and latin-ext `.woff2` files, loaded by `@font-face` in `css/style.css`.
+It is licensed under the SIL Open Font License 1.1; the licence text is `assets/fonts/OFL.txt` and must stay with the files.
+
 ## Preview locally
 
 ```

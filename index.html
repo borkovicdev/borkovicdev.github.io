@@ -21,6 +21,9 @@
   <meta name="twitter:card" content="summary_large_image">
 
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <!-- Geist (OFL, self-hosted in assets/fonts): latin + latin-ext, both needed above the fold ("Borkovič", "Šaľa") -->
+  <link rel="preload" href="assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/geist-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script src="js/main.js" defer></script>
   <script src="js/audio.js" defer></script>
@@ -60,9 +63,9 @@
     <section class="hero wrap" id="top" aria-labelledby="hero-name">
       <div class="hero__text">
         <h1 id="hero-name" class="hero__name">Viktor Borkovič</h1>
-        <p class="hero__title"><span class="nowrap">Unity Developer</span> · <span class="nowrap">VR/XR specialist</span></p>
+        <p class="hero__title"><span class="nowrap">Unity Developer,</span> <span class="nowrap">VR/XR specialist</span></p>
         <p class="hero__lede">I build games in Unity, with a focus on VR: gameplay and complete levels, performance on standalone headsets, and audio from sound design to implementation.</p>
-        <p class="hero__meta">Meta Quest &amp; PC VR <span aria-hidden="true">·</span> Šaľa, Slovakia <span aria-hidden="true">·</span> Remote (CET)</p>
+        <p class="hero__meta"><span>Meta Quest &amp; PC VR</span> <span>Šaľa, Slovakia</span> <span>Remote (CET)</span></p>
 
         <div class="hero__actions">
           <div class="mailbox">
@@ -92,7 +95,7 @@
 
     <!-- ============ WORK ============ -->
     <section class="wrap block block--first" id="work" aria-labelledby="work-title">
-      <h2 id="work-title" class="section-title"><span class="idx" aria-hidden="true">01</span>Selected work</h2>
+      <h2 id="work-title" class="section-title">Selected work</h2>
 
       <!-- Featured: Revenge Code VR -->
       <article class="feature" aria-labelledby="rc-title" data-scene-zone="revenge">
@@ -112,7 +115,7 @@
         <div class="feature__body">
           <header class="feature__head">
             <h3 id="rc-title" class="feature__title">Revenge Code VR</h3>
-            <p class="feature__sub">PC VR action adventure · ALIEN studio</p>
+            <p class="feature__sub">PC VR action adventure, ALIEN studio</p>
             <p class="feature__yt"><a href="https://www.youtube.com/watch?v=5yB5kM23KSc">Watch on YouTube</a></p>
           </header>
 
@@ -160,7 +163,7 @@
         <div class="feature__body feature__body--split">
           <header class="feature__head">
             <h3 id="roots-title" class="feature__title">Roots of the Valley</h3>
-            <p class="feature__sub">Village builder · Own project · Unreal Engine 5</p>
+            <p class="feature__sub">Village builder, own project, Unreal Engine 5</p>
             <p class="feature__desc">A single-player village builder set in a valley of Slavic folklore. You lead a small village as its elder: paint housing zones, place production buildings, keep the villagers fed and warm through the seasons, and make offerings to the old gods at the Great Oak. Built in Unreal Engine 5 for Windows; in development.</p>
           </header>
 
@@ -205,8 +208,8 @@
                .disc__panel. Without JS the panels are simply visible. -->
           <article class="mini" aria-labelledby="unann-title" data-disc>
             <div class="disc__head">
-              <p class="mini__tag">ALIEN studio</p>
               <h3 id="unann-title" class="mini__title">Unannounced projects</h3>
+              <p class="mini__tag">ALIEN studio</p>
               <dl class="facts facts--mini">
                 <div><dt>Role</dt><dd>Lead Developer</dd></div>
                 <div><dt>Scope</dt><dd>Two unannounced titles</dd></div>
@@ -221,11 +224,11 @@
 
           <article class="mini" aria-labelledby="kebab-title" data-disc>
             <div class="disc__head">
-              <p class="mini__tag">Own project · Unity</p>
               <h3 id="kebab-title" class="mini__title">Kebab VR Simulator</h3>
+              <p class="mini__tag">Own project, Unity</p>
               <dl class="facts facts--mini">
                 <div><dt>Platform</dt><dd>Standalone Meta Quest and PC VR</dd></div>
-                <div><dt>Team</dt><dd>2 people · in development</dd></div>
+                <div><dt>Team</dt><dd>2 people, in development</dd></div>
               </dl>
               <p class="mini__foot">Supported by a €15,000 grant from the Slovak Arts Council (Fond na podporu umenia).</p>
             </div>
@@ -242,7 +245,7 @@
 
     <!-- ============ SERVICES ============ -->
     <section class="wrap block" id="services" aria-labelledby="services-title">
-      <h2 id="services-title" class="section-title"><span class="idx" aria-hidden="true">02</span>What I do</h2>
+      <h2 id="services-title" class="section-title">What I do</h2>
       <ol class="services">
         <!-- Expandable items (data-disc), same pattern as the "Also in the works" cards -->
         <li data-disc>
@@ -260,8 +263,8 @@
                 <li>Level scripting and sequences</li>
                 <li>Setting up the Unity side so artists and designers can work without a programmer next to them</li>
               </ul>
-              <p class="disc__meta"><span class="disc__label">Platforms</span> Meta Quest 2 and 3 (standalone), PC VR</p>
-              <p class="disc__meta"><span class="disc__label">Seen in</span> <a href="#rc-title">Revenge Code VR</a></p>
+              <p class="disc__meta"><span class="disc__label">Platforms:</span> Meta Quest 2 and 3 (standalone), PC VR</p>
+              <p class="disc__meta"><span class="disc__label">Seen in:</span> <a href="#rc-title">Revenge Code VR</a></p>
               <p class="disc__mail"><a href="mailto:borkovicdev@gmail.com?subject=VR%20gameplay%20in%20Unity">Email me about this</a></p>
             </div>
           </div>
@@ -323,7 +326,7 @@
                 <li>Parameters driven by gameplay, for example weather or intensity</li>
                 <li>Integration in Unity and Unreal Engine</li>
               </ul>
-              <p class="disc__meta"><span class="disc__label">Seen in</span> <a href="#rc-title">Revenge Code VR</a>, <a href="#roots-title">Roots of the Valley</a></p>
+              <p class="disc__meta"><span class="disc__label">Seen in:</span> <a href="#rc-title">Revenge Code VR</a>, <a href="#roots-title">Roots of the Valley</a></p>
               <p class="disc__mail"><a href="mailto:borkovicdev@gmail.com?subject=Game%20audio">Email me about this</a></p>
             </div>
           </div>
@@ -342,7 +345,7 @@
                 <li>Gameplay systems such as grids and pathfinding</li>
                 <li>Audio implementation with FMOD</li>
               </ul>
-              <p class="disc__meta"><span class="disc__label">Seen in</span> <a href="#roots-title">Roots of the Valley</a></p>
+              <p class="disc__meta"><span class="disc__label">Seen in:</span> <a href="#roots-title">Roots of the Valley</a></p>
               <p class="disc__mail"><a href="mailto:borkovicdev@gmail.com?subject=Unreal%20Engine%20support">Email me about this</a></p>
             </div>
           </div>
@@ -352,7 +355,7 @@
 
     <!-- ============ EXPERIENCE ============ -->
     <section class="wrap block" id="experience" aria-labelledby="experience-title">
-      <h2 id="experience-title" class="section-title"><span class="idx" aria-hidden="true">03</span>Experience</h2>
+      <h2 id="experience-title" class="section-title">Experience</h2>
       <ol class="timeline">
         <li>
           <p class="timeline__when">2023 – present</p>
@@ -380,7 +383,7 @@
 
     <!-- ============ SKILLS ============ -->
     <section class="wrap block" id="skills" aria-labelledby="skills-title">
-      <h2 id="skills-title" class="section-title"><span class="idx" aria-hidden="true">04</span>Skills</h2>
+      <h2 id="skills-title" class="section-title">Skills</h2>
       <dl class="skills">
         <div>
           <dt>XR</dt>
@@ -413,7 +416,7 @@
     <section class="wrap block" id="contact" aria-labelledby="contact-title">
       <div class="contact">
         <div class="contact__text">
-          <h2 id="contact-title" class="contact__title"><span class="idx" aria-hidden="true">05</span>Contact</h2>
+          <h2 id="contact-title" class="contact__title">Contact</h2>
           <p class="contact__note">Available for remote contract work, flexible hours (CET).</p>
         </div>
         <div class="contact__actions">
@@ -436,7 +439,7 @@
   <footer class="site-footer">
     <div class="wrap site-footer__inner">
       <p class="site-footer__brand"><img src="assets/favicon.svg" alt="" width="18" height="18"><span>© 2026 Viktor Borkovič</span></p>
-      <p>Šaľa, Slovakia · Remote (CET)</p>
+      <p class="site-footer__place"><span>Šaľa, Slovakia</span> <span>Remote (CET)</span></p>
     </div>
   </footer>
   <!-- Sound prompt: shown by js/audio.js on a first visit, until the visitor has chosen -->
