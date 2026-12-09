@@ -59,7 +59,6 @@
     <!-- ============ HERO ============ -->
     <section class="hero wrap" id="top" aria-labelledby="hero-name">
       <div class="hero__text">
-        <p class="hero__status"><span class="dot" aria-hidden="true"></span>Available for remote contract work</p>
         <h1 id="hero-name" class="hero__name">Viktor Borkovič</h1>
         <p class="hero__title"><span class="nowrap">Unity Developer</span> · <span class="nowrap">VR/XR specialist</span></p>
         <p class="hero__lede">I build games in Unity, with a focus on VR: gameplay and complete levels, performance on standalone headsets, and audio from sound design to implementation.</p>
@@ -69,7 +68,8 @@
           <div class="mailbox">
             <a class="btn btn--primary" href="mailto:borkovicdev@gmail.com">Email me</a>
             <span class="mailbox__addr">borkovicdev@gmail.com</span>
-            <button class="mailbox__copy js-copy" type="button" data-copy="borkovicdev@gmail.com" hidden>Copy</button>
+            <button class="mailbox__copy js-copy" type="button" data-copy="borkovicdev@gmail.com" aria-label="Copy e-mail address" title="Copy e-mail address" hidden><svg class="mailbox__icon mailbox__icon--copy" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg class="mailbox__icon mailbox__icon--done" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+            <span class="mailbox__status" role="status"></span>
           </div>
           <!-- Secondary links: hidden until a URL is set in js/main.js (LINKS config) -->
           <ul class="links" aria-label="Other links">
@@ -420,7 +420,8 @@
           <div class="mailbox mailbox--contact">
             <a class="btn btn--primary" href="mailto:borkovicdev@gmail.com">Email me</a>
             <span class="mailbox__addr">borkovicdev@gmail.com</span>
-            <button class="mailbox__copy js-copy" type="button" data-copy="borkovicdev@gmail.com" hidden>Copy</button>
+            <button class="mailbox__copy js-copy" type="button" data-copy="borkovicdev@gmail.com" aria-label="Copy e-mail address" title="Copy e-mail address" hidden><svg class="mailbox__icon mailbox__icon--copy" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg class="mailbox__icon mailbox__icon--done" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+            <span class="mailbox__status" role="status"></span>
           </div>
           <ul class="links" aria-label="Other links">
             <li data-link-item="cv" hidden><a data-link="cv" href="#">CV (PDF)</a></li>

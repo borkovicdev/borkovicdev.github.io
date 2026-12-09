@@ -245,7 +245,6 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
 .skip-link:focus { top: 12px; }
 
 /* Small mono label used across the page */
-.hero__status,
 .facts dt,
 .points-title,
 .mini__tag,
@@ -399,29 +398,6 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
     align-items: center;
   }
 }
-.hero__status {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.76rem;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  margin-bottom: 22px;
-}
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .dot { animation: pulse 2.4s ease-out infinite; }
-}
-@keyframes pulse {
-  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
-  70%  { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent); }
-  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
-}
 
 .hero__name {
   font-size: var(--fs-h1);
@@ -482,6 +458,7 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
 .btn--primary:hover { background: var(--accent); background: color-mix(in srgb, var(--accent) 82%, #fff); color: var(--accent-ink); }
 
 .mailbox {
+  position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -499,19 +476,39 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
   overflow-wrap: anywhere;
 }
 .mailbox__copy {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 12px;
   background: transparent;
   color: var(--text-dim);
   border: 0;
   border-left: 1px solid var(--line);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   cursor: pointer;
 }
+.mailbox__copy[hidden] { display: none; }
 .mailbox__copy:hover { color: var(--text); }
+.mailbox__icon {
+  grid-area: 1 / 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mailbox__icon--done { visibility: hidden; color: var(--accent); }
+.mailbox__copy.is-copied .mailbox__icon--copy { visibility: hidden; }
+.mailbox__copy.is-copied .mailbox__icon--done { visibility: visible; }
+/* announces "copied" to screen readers; the icon change is the visible feedback */
+.mailbox__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 @media (max-width: 519px) {
   /* phones: address + copy on one row, full-width button below */
   .mailbox {

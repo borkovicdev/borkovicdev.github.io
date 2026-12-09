@@ -26,17 +26,24 @@ const LINKS = {
   });
 
   // ---- Copy e-mail address ----
+  // Icon button: the icon turns into a tick for a moment, the text goes to a status line for screen readers.
   document.querySelectorAll(".js-copy").forEach(function (btn) {
     if (!navigator.clipboard || !window.isSecureContext) return;
     btn.hidden = false;
-    var original = btn.textContent;
-    function flash(text) {
-      btn.textContent = text;
-      setTimeout(function () { btn.textContent = original; }, 1800);
+    var status = btn.parentNode && btn.parentNode.querySelector(".mailbox__status");
+    var timer = 0;
+    function flash(text, done) {
+      if (status) status.textContent = text;
+      btn.classList.toggle("is-copied", !!done);
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        btn.classList.remove("is-copied");
+        if (status) status.textContent = "";
+      }, 1800);
     }
     btn.addEventListener("click", function () {
       navigator.clipboard.writeText(btn.dataset.copy).then(function () {
-        flash("Copied");
+        flash("E-mail address copied", true);
         document.dispatchEvent(new CustomEvent("vb:copied")); // js/audio.js plays the copy chime
       }).catch(function () {
         // clipboard blocked: select the address so it can be copied by hand
@@ -48,7 +55,7 @@ const LINKS = {
           sel.removeAllRanges();
           sel.addRange(range);
         }
-        flash("Selected");
+        flash("Address selected, copy it with Ctrl+C", false);
       });
     });
   });
