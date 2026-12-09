@@ -310,7 +310,7 @@ const LINKS = {
     lb.innerHTML =
       '<figure class="lightbox__figure">' +
         '<div class="lightbox__media"></div>' +
-        '<figcaption class="lightbox__caption"><span class="lightbox__text"></span><span class="lightbox__count"></span></figcaption>' +
+        '<figcaption class="lightbox__caption"><span class="lightbox__count"></span></figcaption>' +
       "</figure>" +
       '<button class="lightbox__btn lightbox__prev" type="button" aria-label="Previous">&#8249;</button>' +
       '<button class="lightbox__btn lightbox__next" type="button" aria-label="Next">&#8250;</button>' +
@@ -386,7 +386,6 @@ const LINKS = {
       el.decoding = "async";
       box.appendChild(el);
     }
-    lb.querySelector(".lightbox__text").textContent = labelOf(src);
     lb.querySelector(".lightbox__count").textContent = n > 1 ? (lbIndex + 1) + " / " + n : "";
     lb.querySelector(".lightbox__prev").hidden = n < 2;
     lb.querySelector(".lightbox__next").hidden = n < 2;
@@ -459,9 +458,6 @@ const LINKS = {
         }
         registerLoop(v);
       });
-      // the caption mentions the last image; shorten it once a loop has replaced that image
-      var cap = box.parentNode && box.parentNode.querySelector("figcaption[data-caption-short]");
-      if (cap && found.length >= slots.length) cap.textContent = cap.getAttribute("data-caption-short");
     }
 
     next(0);

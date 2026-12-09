@@ -253,7 +253,6 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
 .timeline__when,
 .skills dt,
 .services__note,
-.hero__caption,
 .idx {
   font-family: var(--font-mono);
   letter-spacing: 0.08em;
@@ -462,19 +461,6 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
   aspect-ratio: 3 / 2;
   border-color: var(--line-strong);
 }
-.hero__caption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
-  margin-top: 10px;
-  font-size: 0.74rem;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-.hero__caption a { color: var(--text-dim); text-decoration: none; }
-.hero__caption a::after { content: " \2193"; color: var(--accent); }
-.hero__caption a:hover { color: var(--text); }
 
 /* ---------- Buttons / mail ---------- */
 .btn {
@@ -744,11 +730,6 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--bg-raised);
-}
-.shots figcaption {
-  margin-top: 10px;
-  font-size: 0.85rem;
-  color: var(--text-faint);
 }
 
 /* ---------- Work: smaller projects ---------- */
@@ -1243,11 +1224,7 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
 .lightbox__media video { width: min(100%, 1280px); }
 .lightbox__caption {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-  font-size: 0.92rem;
-  color: var(--text-dim);
+  justify-content: flex-end;
 }
 .lightbox__count {
   font-family: var(--font-mono);

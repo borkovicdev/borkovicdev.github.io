@@ -21,13 +21,13 @@
 
   var KEY = "vb-sound";          // "on" | "off"
   var BASE = "assets/audio/";
-  var SLOTS = ["hover", "click", "open", "close", "toggle_on", "toggle_off", "copy", "section", "trailer",
+  var SLOTS = ["click", "open", "close", "toggle_on", "toggle_off", "copy", "section", "trailer",
                "amb_base", "amb_revenge", "amb_roots"];
   // UI slots with scene variants: "<slot>_revenge" / "<slot>_roots" (e.g. "click_roots").
   // Lookup in play(): file for the variant -> file for the base slot -> synth variant -> synth base.
-  var SCENE_SLOTS = ["hover", "click", "section", "open", "close"];
+  var SCENE_SLOTS = ["click", "section", "open", "close"];
   var SCENES = ["revenge", "roots"];
-  var VARIED = { hover: true, click: true }; // small random pitch change per play (about +-3 %)
+  var VARIED = { click: true }; // small random pitch change per play (about +-3 %)
   SCENE_SLOTS.forEach(function (s) { SCENES.forEach(function (sc) { SLOTS.push(s + "_" + sc); }); });
   var ACCENT = "#ff7a33"; // fallback; the live value is the CSS --accent of the current scene
   var GREY = "#5c5f66";
@@ -129,21 +129,9 @@
   }
 
   // ---------- one-shots (synth placeholders) ----------
-  // Peaks roughly -20 to -30 dBFS; the hover tick is the quietest.
-  // Each builder gets (t, r): start time and pitch ratio (r is only varied for hover / click).
+  // Peaks roughly -20 to -30 dBFS. There are no hover sounds: nothing plays until a click.
+  // Each builder gets (t, r): start time and pitch ratio (r is only varied for click).
   var SYNTH = {
-    hover: function (t, r) {
-      r = r || 1;
-      var out = gain(1, uiBus);
-      var n = noise(), bp = filter("bandpass", 3200 * r, 1.4), ng = gain(0, out);
-      env(ng, t, 0.12, 0.002, 0.03);
-      n.connect(bp); bp.connect(ng);
-      n.start(t, Math.random() * 1.5); n.stop(t + 0.05);
-      var o = osc("sine", 1800 * r), og = gain(0, out);
-      env(og, t, 0.012, 0.002, 0.035);
-      o.connect(og); o.start(t); o.stop(t + 0.06);
-      cleanup([n, bp, ng, o, og, out], o);
-    },
     click: function (t, r) {
       r = r || 1;
       var o = osc("sine", 900 * r), g = gain(0, uiBus);
@@ -158,7 +146,6 @@
     close: function (t) { glide(t, 760, 360); },
 
     // --- Roots of the Valley: wooden ---
-    hover_roots: function (t, r) { knock(t, 2100 * (r || 1), 0.014, 0.02); },
     click_roots: function (t, r) { knock(t, 640 * (r || 1), 0.042, 0.08); },
     open_roots: function (t) { knock(t, 520, 0.04, 0.06); knock(t + 0.075, 700, 0.036, 0.06); },
     close_roots: function (t) { knock(t, 700, 0.04, 0.06); knock(t + 0.075, 520, 0.036, 0.06); },
@@ -184,10 +171,6 @@
     },
 
     // --- Revenge Code VR: military / modern HUD ---
-    hover_revenge: function (t, r) {
-      keyTick(t, 6000, 0.05);
-      blip(t, "square", 3400 * (r || 1), 0, 0.008, 0.014, 3);
-    },
     click_revenge: function (t, r) {
       r = r || 1;
       keyTick(t, 3500, 0.06);
@@ -727,26 +710,6 @@
 
   // ---------- UI sounds ----------
   // Scene: inside a project card ([data-scene-zone]) the card's scene, elsewhere the dominant one.
-  var HOVER_SEL = "a, button, [data-disclosure], .mini, .services > li, .loop, .video__facade";
-  var hoverEl = null, lastHover = 0;
-
-  document.addEventListener("pointerover", function (e) {
-    if (e.pointerType !== "mouse") return; // no hover sounds on touch / pen
-    var el = e.target.closest && e.target.closest(HOVER_SEL);
-    // an expandable card is one hover target (its toggle covers the head), links inside keep their own tick
-    var card = el && el.tagName !== "A" && el.closest("[data-disc]");
-    if (card) el = card;
-    if (!el || el === hoverEl) return;
-    hoverEl = el;
-    var t = performance.now();
-    if (t - lastHover < 70) return;
-    lastHover = t;
-    play("hover", sceneOf(el));
-  });
-  document.addEventListener("pointerout", function (e) {
-    if (hoverEl && !(e.relatedTarget && hoverEl.contains(e.relatedTarget))) hoverEl = null;
-  });
-
   document.addEventListener("click", function (e) {
     var el = e.target.closest && e.target.closest("a, button");
     if (!el || btn.contains(el) || el.closest(".sound-prompt")) return;

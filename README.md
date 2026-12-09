@@ -61,15 +61,14 @@ Save silent MP4 loops as `assets/roots/loop-1.mp4`, `loop-2.mp4`, `loop-3.mp4`, 
 (ideally 960×408 like the Revenge Code loops, a few seconds, under ~0.6 MB each, no audio track).
 The page checks for them in order; loop N replaces still N (using that still as its poster) and the remaining
 tiles keep their stills, so the grid stays 2×2 with 1–4 loops (same play-on-screen behaviour, also in the lightbox).
-Once a loop replaces the last (zone-painting) image, the caption switches to its short version (`data-caption-short`).
 Numbering must be continuous – checking stops at the first missing number, which shows up as one harmless 404 in the
 browser console (none once all four exist). The file list lives in `data-loops` on `.shots__grid` in `index.html`.
 
 ### Lightbox
 
 Every still and loop tile in the two project galleries opens larger in a native `<dialog>` (Esc, click outside or
-the close button to close; arrow keys move within the same gallery; focus returns to the tile). The caption is the
-image's `alt` / the loop's `aria-label`.
+the close button to close; arrow keys move within the same gallery; focus returns to the tile). It shows no caption,
+only the position in the gallery (e.g. 2 / 4); the description stays in the image's `alt` / the loop's `aria-label`.
 
 To replace an image, keep the file name or update `src`, `alt`, `width` and `height` in `index.html`.
 Social preview: the custom 1200x630 image `assets/og-image.jpg` is referenced in `<head>` with the absolute
@@ -91,7 +90,6 @@ a real file through `assets/audio/manifest.json`:
 
 ```json
 {
-  "hover": "hover.ogg",
   "click": "click.ogg",
   "click_roots": "click-wood.ogg",
   "amb_base": "ambience-base.ogg"
@@ -102,9 +100,10 @@ Put the files into `assets/audio/` and list them by slot. Slots that are missing
 synthesized placeholder; files that are not listed are never requested. If a file fails to load or decode,
 the placeholder is used.
 
+There are no hover sounds: nothing plays when the mouse only moves over an element.
+
 | Slot | Plays when | Replacement file |
 |---|---|---|
-| `hover` | mouse enters a link, button, card toggle, project card, service item or video loop (max. one per 70 ms, never on touch) | very short tick, 20–60 ms, the quietest sound |
 | `click` | a link or button is clicked (not a card toggle – that plays `open` / `close`) | under ~150 ms |
 | `open` / `close` | an expandable card is opened / closed | under ~200 ms |
 | `toggle_on` / `toggle_off` | sound is switched on / off | under ~300 ms |
@@ -117,13 +116,12 @@ the placeholder is used.
 
 #### Scene variants of the UI sounds
 
-`hover`, `click`, `section`, `open` and `close` change character with the scene: neutral by default, wooden in
+`click`, `section`, `open` and `close` change character with the scene: neutral by default, wooden in
 Roots of the Valley, military / modern HUD in Revenge Code VR. Each has two optional variant slots named
 `<slot>_revenge` and `<slot>_roots`:
 
 | Base slot | Revenge Code VR | Roots of the Valley |
 |---|---|---|
-| `hover` | `hover_revenge` – thin high digital tick | `hover_roots` – light, high wooden tick |
 | `click` | `click_revenge` – tight confirm blip | `click_roots` – fuller, lower knock |
 | `open` | `open_revenge` – rising two-tone HUD cue | `open_roots` – two knocks, rising |
 | `close` | `close_revenge` – falling two-tone HUD cue | `close_roots` – two knocks, falling |
@@ -143,8 +141,8 @@ Lookup order for a slot in a scene – a real file always wins over a placeholde
 4. placeholder for `<slot>`
 
 So supplying only `click` replaces the click in all three scenes; add `click_roots` / `click_revenge` to give
-a scene its own version. In the default scene only the base slot is used. `hover` and `click` (files included)
-get a small random pitch change of about ±3 % per play, so repeats do not sound identical.
+a scene its own version. In the default scene only the base slot is used. `click` (files included)
+gets a small random pitch change of about ±3 % per play, so repeats do not sound identical.
 
 All three ambience layers start together when sound is switched on and run as endless loops; scrolling only
 changes how loud each one is. An ambience file is looped between its first and last audible sample, so the
@@ -156,8 +154,8 @@ gain, so master them to the levels the placeholders use (measured sample peaks a
 
 | Layer | Peak level |
 |---|---|
-| UI one-shots (`copy`, `click`, `open`, `close`, `toggle_*`, `trailer`) | around −16 dBFS (the `hover` tick is quieter) |
-| Scene variants (`*_revenge`, `*_roots`) | same as their base slot – a variant should not stand out against the neutral version; `hover_*` stays the quietest |
+| UI one-shots (`copy`, `click`, `open`, `close`, `toggle_*`, `trailer`) | around −16 dBFS |
+| Scene variants (`*_revenge`, `*_roots`) | same as their base slot – a variant should not stand out against the neutral version |
 | Default bed (`amb_base`) | around −24 dBFS |
 | Project scene (`amb_revenge` / `amb_roots`, bed underneath) | around −21 dBFS |
 
