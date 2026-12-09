@@ -865,42 +865,37 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
   transition: color 0.2s ease;
 }
 .disc__icon {
-  position: relative;
-  display: inline-block;
+  flex: none;
+  display: block;
   width: 20px;
   height: 20px;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  transition: border-color 0.2s ease, transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.disc__icon::before,
-.disc__icon::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 8px;
-  height: 2px;
-  margin: -1px 0 0 -4px;
-  background: var(--accent);
-  border-radius: 1px;
+  overflow: visible;
+  fill: none;
   transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.disc__icon::after { transform: rotate(90deg); }
+.disc__ring { stroke: var(--line-strong); stroke-width: 1; transition: stroke 0.2s ease; }
+.disc__bar {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 10px 10px;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
 /* open: the plus turns into a minus */
 .is-open .disc__icon { transform: rotate(180deg); }
-.is-open .disc__icon::after { transform: rotate(0deg); }
+.is-open .disc__bar--v { transform: rotate(90deg); }
 /* "Seen in" links jump to the project titles: keep them clear of the sticky header */
 .feature__title { scroll-margin-top: 96px; }
 
 /* hover over the toggle area (the button's ::after covers the head, so :hover is the head) */
 .is-disc { transition: border-color 0.2s ease; }
 .disc__btn:focus-visible .disc__cue { color: var(--text); }
-.disc__btn:focus-visible .disc__icon { border-color: var(--accent); }
+.disc__btn:focus-visible .disc__ring { stroke: var(--accent); }
 /* (hover: hover) so a tap on a touch screen does not leave a sticky hover state */
 @media (hover: hover) {
   .disc__btn:hover .disc__cue { color: var(--text); }
-  .disc__btn:hover .disc__icon { border-color: var(--accent); }
+  .disc__btn:hover .disc__ring { stroke: var(--accent); }
   /* card edge lights up too (own rules so browsers without :has ignore just these) */
   .is-disc:has(.disc__btn:hover) { border-color: var(--line-strong); }
 }
@@ -1153,11 +1148,9 @@ a:hover { text-decoration-color: var(--accent); color: var(--text); }
   background: rgba(10, 12, 14, 0.8);
   background: color-mix(in srgb, var(--bg) 80%, transparent);
   color: var(--text);
-  font: inherit;
-  font-size: 1.7rem;
-  line-height: 1;
   cursor: pointer;
 }
+.lightbox__btn svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .lightbox__btn:hover { border-color: var(--accent); color: var(--accent); }
 .lightbox__close { top: 12px; right: 12px; }
 .lightbox__prev { left: 12px; top: 50%; transform: translateY(-50%); }

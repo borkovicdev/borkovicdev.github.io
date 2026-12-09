@@ -319,9 +319,9 @@ const LINKS = {
         '<div class="lightbox__media"></div>' +
         '<figcaption class="lightbox__caption"><span class="lightbox__count"></span></figcaption>' +
       "</figure>" +
-      '<button class="lightbox__btn lightbox__prev" type="button" aria-label="Previous">&#8249;</button>' +
-      '<button class="lightbox__btn lightbox__next" type="button" aria-label="Next">&#8250;</button>' +
-      '<button class="lightbox__btn lightbox__close" type="button" aria-label="Close">&#215;</button>';
+      '<button class="lightbox__btn lightbox__prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+      '<button class="lightbox__btn lightbox__next" type="button" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button>' +
+      '<button class="lightbox__btn lightbox__close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>';
     document.body.appendChild(lb);
     lb.querySelector(".lightbox__close").addEventListener("click", function () { lb.close(); });
     lb.querySelector(".lightbox__prev").addEventListener("click", function () { showItem(lbIndex - 1); });
@@ -483,7 +483,12 @@ const LINKS = {
   var DISC_OPEN_MS = 460, DISC_CLOSE_MS = 360;
   var DISC_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
   var discItems = [], discGrids = [];
-  var CUE_HTML = '<span class="disc__cue" aria-hidden="true">Details<span class="disc__icon"></span></span>';
+  // The ring and the plus are one SVG, so the plus stays centred at any zoom or display scaling.
+  var CUE_HTML = '<span class="disc__cue" aria-hidden="true">Details' +
+    '<svg class="disc__icon" viewBox="0 0 20 20" width="20" height="20" focusable="false">' +
+    '<circle class="disc__ring" cx="10" cy="10" r="9.5"/>' +
+    '<path class="disc__bar" d="M6 10h8"/><path class="disc__bar disc__bar--v" d="M10 6v8"/>' +
+    '</svg></span>';
 
   // row = same grid + same offsetTop (offsetTop ignores the reveal transform; reads first, then writes).
   // freeze: items that newly join an open row keep their current (closed-row) height.
